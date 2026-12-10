@@ -84,7 +84,7 @@
     const data = load(crs, options.towards);
     if (!data) return tag(sample.departures(crs, now, opts), "sample", "Sample timetable, not live");
     const rows = data.departures.map((r) => toRow(r, "destination")).slice(0, options.limit || 10);
-    return tag(rows, "live", "Live: " + data.source + (data.stale ? " (delayed)" : ""));
+    return tag(rows, "live", "Live data from " + data.source + (data.stale ? " (delayed)" : ""));
   };
 
   network.arrivals = function (crs, now, opts) {
@@ -92,7 +92,7 @@
     const data = load(crs, "");
     if (!data) return tag(sample.arrivals(crs, now, opts), "sample", "Sample timetable, not live");
     const rows = data.arrivals.map((r) => toRow(r, "origin")).slice(0, options.limit || 10);
-    return tag(rows, "live", "Live: " + data.source);
+    return tag(rows, "live", "Live data from " + data.source);
   };
 
   network.isSample = false;

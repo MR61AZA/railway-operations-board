@@ -26,9 +26,17 @@
     return head;
   }
 
+  // Realtime Trains' terms require a visible credit linking to their site.
   function sourceBadge(rows) {
     if (!rows.label) return null;
-    return h("div", "sample-badge" + (rows.source === "live" ? " live-badge" : ""), rows.label);
+    if (rows.source !== "live") return h("div", "sample-badge", rows.label);
+    const badge = h("div", "sample-badge live-badge");
+    const link = h("a", null, rows.label + " (realtimetrains.co.uk)");
+    link.href = "https://www.realtimetrains.co.uk/";
+    link.target = "_blank";
+    link.rel = "noopener";
+    badge.appendChild(link);
+    return badge;
   }
 
   // Platforms not yet confirmed are shown dimmer, like a prediction.

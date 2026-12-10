@@ -154,7 +154,8 @@ button.primary { background: var(--amber); color: #000; border-color: var(--ambe
 @keyframes blink { 50% { opacity: 0.55; } }
 
 .plat-predicted { opacity: 0.55; }
-.live-badge { color: var(--green); text-shadow: 0 0 6px rgba(155, 229, 100, 0.4); }
+.sample-badge.live-badge { color: var(--green); text-shadow: 0 0 6px rgba(155, 229, 100, 0.4); font-size: max(0.5em, 12px); }
+.live-badge a { color: inherit; }
 
 .sample-badge {
     margin-top: 10px;

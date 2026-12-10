@@ -3,8 +3,9 @@
 A configurable information display. Railway boards are the first application;
 more widgets (weather, news, traffic, calendar) plug into the same framework.
 
-Plain HTML, CSS and JavaScript. No build step: Cloudflare serves the files as
-they are, and every push to `main` redeploys the live site.
+Plain HTML, CSS and JavaScript. No build step: the site files in `public/`
+are served as they are by a small Cloudflare Worker (`worker/index.js`), and
+every push to `main` redeploys the live site.
 
 ## Using it
 
@@ -20,28 +21,36 @@ they are, and every push to `main` redeploys the live site.
 
 ## Train data
 
-The boards currently use a **sample timetable** generated in
-`js/network.js` from a few Chiltern route patterns. It is labelled on screen
-as not live. To connect a live feed later (Darwin, Realtime Trains, Open Rail
-Data), replace `departures()` and `arrivals()` in that file with functions
-that return the same shape of data.
+Live times come from the [Realtime Trains API](https://realtimetrains.github.io/api-specification/)
+(personal, non-commercial use; the board shows the required credit and link).
+The Worker calls it with a token stored as the Cloudflare secret `RTT_TOKEN`
+(Worker > Settings > Variables and Secrets), so the token is never in the
+browser or this repo. Each board is cached for 2 minutes to stay inside
+Realtime Trains' rate limits (about 100 calls an hour).
+
+Without the secret, or if the API is down, the boards fall back to a
+**sample timetable** (`public/js/network.js`) and say so on screen.
+Platforms that are planned but not yet confirmed are shown dimmer.
 
 ## Files
 
 | File | What it does |
 | --- | --- |
-| `index.html` | Page shell, toolbar and settings panel |
-| `css/board.css` | Amber dot-matrix departure board styling and layouts |
-| `js/network.js` | Stations, routes and the sample timetable |
-| `js/os.js` | Widget registry, configuration (saved settings and URL) and layout |
-| `js/widgets/rail.js` | Departures and arrivals widgets |
-| `js/widgets/general.js` | Clock and message ticker widgets |
-| `js/widgets/weather.js` | Weather at the chosen station, from Open-Meteo (no key needed for non-commercial use) |
-| `js/app.js` | Settings panel, keyboard shortcuts and start-up |
+| `wrangler.jsonc` | Cloudflare Worker settings |
+| `worker/index.js` | Serves the site and the `/api/board` live train endpoint |
+| `public/js/live.js` | Fetches live boards from the Worker, falls back to sample |
+| `public/index.html` | Page shell, toolbar and settings panel |
+| `public/css/board.css` | Amber dot-matrix departure board styling and layouts |
+| `public/js/network.js` | Stations, routes and the sample timetable |
+| `public/js/os.js` | Widget registry, configuration (saved settings and URL) and layout |
+| `public/js/widgets/rail.js` | Departures and arrivals widgets |
+| `public/js/widgets/general.js` | Clock and message ticker widgets |
+| `public/js/widgets/weather.js` | Weather at the chosen station, from Open-Meteo (no key needed for non-commercial use) |
+| `public/js/app.js` | Settings panel, keyboard shortcuts and start-up |
 
 ## Adding a widget
 
-Create a file in `js/widgets/`, add a `<script>` tag for it in `index.html`
+Create a file in `public/js/widgets/`, add a `<script>` tag for it in `public/index.html`
 before `js/app.js`, and register it:
 
 ```js

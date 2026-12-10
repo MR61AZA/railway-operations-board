@@ -25,6 +25,8 @@
     name: "Message ticker",
     refreshMs: 0,
     render(el, ctx) {
+      if (el.dataset.message === ctx.config.message) return; // don't restart the scroll
+      el.dataset.message = ctx.config.message;
       el.innerHTML = "";
       const track = document.createElement("div");
       track.className = "ticker-track";
