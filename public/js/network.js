@@ -175,7 +175,13 @@
       }
     }
     rows.sort((a, b) => a.scheduled - b.scheduled);
-    return rows.slice(0, limit);
+    return label(rows.slice(0, limit));
+  }
+
+  function label(rows) {
+    rows.source = "sample";
+    rows.label = "Sample timetable, not live";
+    return rows;
   }
 
   // Trains that arrive at `crs` (including ones that terminate here).
@@ -203,7 +209,7 @@
       }
     }
     rows.sort((a, b) => a.scheduled - b.scheduled);
-    return rows.slice(0, limit);
+    return label(rows.slice(0, limit));
   }
 
   // Stations reachable directly from `crs`, for the "towards" filter.

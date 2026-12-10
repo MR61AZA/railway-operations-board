@@ -35,6 +35,12 @@
 
   const registry = new Map();
   const timers = [];
+  let drawers = [];
+
+  // Redraw every widget now, e.g. when new live data arrives.
+  function refresh() {
+    drawers.forEach((draw) => draw());
+  }
 
   function register(widget) {
     if (!widget || !widget.id || typeof widget.render !== "function") {
@@ -96,6 +102,7 @@
 
   function mount(root) {
     timers.splice(0).forEach(clearInterval);
+    drawers = [];
     root.innerHTML = "";
     root.className = "dashboard layout-" + OS.config.layout;
 
@@ -121,6 +128,7 @@
         }
       };
       draw();
+      drawers.push(draw);
       if (widget.refreshMs) timers.push(setInterval(draw, widget.refreshMs));
     });
   }
@@ -134,6 +142,7 @@
     saveConfig,
     toQuery,
     mount,
+    refresh,
     config: null,
   });
 })();

@@ -26,8 +26,16 @@
     return head;
   }
 
-  function sampleBadge(network) {
-    return network.isSample ? h("div", "sample-badge", "Sample timetable, not live") : null;
+  function sourceBadge(rows) {
+    if (!rows.label) return null;
+    return h("div", "sample-badge" + (rows.source === "live" ? " live-badge" : ""), rows.label);
+  }
+
+  // Platforms not yet confirmed are shown dimmer, like a prediction.
+  function platCell(r) {
+    const el = h("span", "col-plat" + (r.platformConfirmed === false ? " plat-predicted" : ""), r.platform);
+    if (r.platformConfirmed === false) el.title = "Planned or predicted platform, not yet confirmed";
+    return el;
   }
 
   OS.register({
@@ -41,7 +49,8 @@
         limit: config.rows,
       });
       const view = rows.map((r) => [network.formatTime(r.scheduled), r.destination,
-        r.platform, r.status.text, r.callingAt]);
+        r.platform, r.platformConfirmed, r.status.text, r.callingAt]);
+      view.push(rows.label);
       if (!changed(el, [config.station, config.towards, view])) return;
 
       el.innerHTML = "";
@@ -62,7 +71,7 @@
         const row = h("div", "row" + (r.status.kind === "bad" ? " row-cancelled" : ""));
         row.appendChild(h("span", "col-time", network.formatTime(r.scheduled)));
         row.appendChild(h("span", "col-dest", r.destination));
-        row.appendChild(h("span", "col-plat", r.platform));
+        row.appendChild(platCell(r));
         row.appendChild(h("span", "col-status status-" + r.status.kind, r.status.text));
         table.appendChild(row);
 
@@ -80,7 +89,7 @@
       });
 
       el.appendChild(table);
-      const badge = sampleBadge(network);
+      const badge = sourceBadge(rows);
       if (badge) el.appendChild(badge);
     },
   });
@@ -92,7 +101,8 @@
     render(el, ctx) {
       const { config, now, network } = ctx;
       const rows = network.arrivals(config.station, now, { limit: Math.min(config.rows, 6) });
-      const view = rows.map((r) => [network.formatTime(r.scheduled), r.origin, r.platform, r.status.text]);
+      const view = rows.map((r) => [network.formatTime(r.scheduled), r.origin, r.platform, r.platformConfirmed, r.status.text]);
+      view.push(rows.label);
       if (!changed(el, [config.station, view])) return;
 
       el.innerHTML = "";
@@ -106,11 +116,13 @@
         const row = h("div", "row" + (r.status.kind === "bad" ? " row-cancelled" : ""));
         row.appendChild(h("span", "col-time", network.formatTime(r.scheduled)));
         row.appendChild(h("span", "col-dest", r.origin));
-        row.appendChild(h("span", "col-plat", r.platform));
+        row.appendChild(platCell(r));
         row.appendChild(h("span", "col-status status-" + r.status.kind, r.status.text));
         table.appendChild(row);
       });
       el.appendChild(table);
+      const badge = sourceBadge(rows);
+      if (badge) el.appendChild(badge);
     },
   });
 })();

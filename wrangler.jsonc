@@ -1,0 +1,14 @@
+{
+  // Cloudflare Worker config. The site files live in ./public and are served
+  // as static assets. Requests to /api/* run worker/index.js first, which
+  // fetches live train data using a secret token (never stored in this repo).
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "railway-operations-board",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  }
+}
