@@ -36,6 +36,7 @@ that return the same shape of data.
 | `js/os.js` | Widget registry, configuration (saved settings and URL) and layout |
 | `js/widgets/rail.js` | Departures and arrivals widgets |
 | `js/widgets/general.js` | Clock and message ticker widgets |
+| `js/widgets/weather.js` | Weather at the chosen station, from Open-Meteo (no key needed for non-commercial use) |
 | `js/app.js` | Settings panel, keyboard shortcuts and start-up |
 
 ## Adding a widget

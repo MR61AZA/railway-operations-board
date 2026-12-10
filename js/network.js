@@ -33,6 +33,18 @@
     OXF: "Oxford",
   };
 
+
+  // Approximate station locations (latitude, longitude), used by the weather widget.
+  const COORDS = {
+    MYB: [51.5225, -0.1631], HOH: [51.5793, -0.3371], AMR: [51.6744, -0.6075],
+    GMN: [51.7035, -0.7089], WEN: [51.7594, -0.7473], AYS: [51.8137, -0.8152],
+    BCF: [51.6112, -0.6438], HWY: [51.6295, -0.7454], PRR: [51.7175, -0.8437],
+    BCS: [51.9036, -1.1504], BAN: [52.0604, -1.3280], LMS: [52.2845, -1.5361],
+    WRW: [52.2864, -1.5818], DDG: [52.3720, -1.7529], SOL: [52.4144, -1.7883],
+    BMO: [52.4791, -1.8924], BIT: [51.8935, -1.1484], OXP: [51.8044, -1.2741],
+    OXF: [51.7535, -1.2700],
+  };
+
   // Each route: stops with minutes from London, and how often trains run.
   // "downFirst" and "upFirst" are the minute past the hour of the first train
   // from each end. Times are approximate and for display only.
@@ -208,6 +220,7 @@
   window.DashboardOS = window.DashboardOS || {};
   window.DashboardOS.network = {
     stations: STATIONS,
+    coords: COORDS,
     departures,
     arrivals,
     destinationsFrom,

@@ -166,6 +166,23 @@ button.primary { background: var(--amber); color: #000; border-color: var(--ambe
 .clock-time { font-size: 2.4em; font-weight: bold; letter-spacing: 0.08em; }
 .clock-date { color: var(--amber-dim); margin-top: 4px; }
 
+.widget-weather .board-title { margin-bottom: 10px; }
+.weather-now { display: flex; align-items: center; gap: 0.8em; }
+.weather-temp { font-size: 2.2em; font-weight: bold; }
+.weather-detail { display: flex; flex-direction: column; gap: 4px; }
+.weather-dim { color: var(--amber-dim); font-size: 0.75em; }
+.weather-hours {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 4px;
+    margin-top: 12px;
+    border-top: 1px solid #1a160d;
+    padding-top: 8px;
+    text-align: center;
+}
+.weather-hour { display: flex; flex-direction: column; gap: 2px; }
+.weather-message { color: var(--amber-dim); padding: 8px 0; }
+
 /* Ticker */
 .widget-ticker { padding: 10px 0; }
 

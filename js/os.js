@@ -27,7 +27,7 @@
   const DEFAULTS = {
     station: "HWY",
     towards: "",
-    widgets: ["departures", "clock", "arrivals", "ticker"],
+    widgets: ["departures", "clock", "weather", "arrivals", "ticker"],
     layout: "board",
     rows: 8,
     message: "Welcome to Dashboard OS. Sample timetable shown until live rail data is connected.",
