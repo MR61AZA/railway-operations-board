@@ -46,12 +46,21 @@ The news widget shows Sky News headlines from their public RSS feeds, fetched
 by the Worker (`/api/news`) and credited on screen. Personal, non-commercial
 use only.
 
+## Traffic
+
+The traffic widget lists road and lane closures within 25 km of the chosen
+station from the [National Highways developer portal](https://developer.data.nationalhighways.co.uk/)
+(Road and Lane Closures v2). It only covers England's motorways and major A
+roads. The key is the Cloudflare secret `NH_KEY`, and the Worker fetches the
+whole country at most every 5 minutes to stay inside their 10-calls-a-minute
+limit.
+
 ## Files
 
 | File | What it does |
 | --- | --- |
 | `wrangler.jsonc` | Cloudflare Worker settings |
-| `worker/index.js` | Serves the site, live trains (`/api/board`) and news (`/api/news`) |
+| `worker/index.js` | Serves the site, live trains (`/api/board`), news (`/api/news`) and traffic (`/api/traffic`) |
 | `public/js/live.js` | Fetches live boards from the Worker, falls back to sample |
 | `public/index.html` | Page shell, toolbar and settings panel |
 | `public/css/board.css` | Amber dot-matrix departure board styling and layouts |
@@ -61,6 +70,7 @@ use only.
 | `public/js/widgets/rail.js` | Departures and arrivals widgets |
 | `public/js/widgets/general.js` | Clock and message ticker widgets |
 | `public/js/widgets/news.js` | Sky News headlines ticker |
+| `public/js/widgets/traffic.js` | Nearby road closures from National Highways |
 | `public/js/widgets/weather.js` | Weather at the chosen station, from Open-Meteo (no key needed for non-commercial use) |
 | `public/js/app.js` | Settings panel, keyboard shortcuts and start-up |
 

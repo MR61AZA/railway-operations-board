@@ -25,13 +25,20 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/health") {
-      return json({ live: Boolean(env.RTT_TOKEN), source: env.RTT_TOKEN ? "Realtime Trains" : null });
+      return json({
+        live: Boolean(env.RTT_TOKEN),
+        source: env.RTT_TOKEN ? "Realtime Trains" : null,
+        traffic: Boolean(env.NH_KEY),
+      });
     }
     if (url.pathname === "/api/board") {
       return board(url, env);
     }
     if (url.pathname === "/api/news") {
       return news(url);
+    }
+    if (url.pathname === "/api/traffic") {
+      return traffic(url, env);
     }
     if (url.pathname.startsWith("/api/")) {
       return json({ error: "Not found" }, 404);
@@ -237,4 +244,136 @@ function parseRss(xml) {
     if (title) items.push({ title: decode(title), link: link ? decode(link) : "" });
   }
   return items;
+}
+
+// ---- Traffic (National Highways road and lane closures) --------------------
+// Covers England's motorways and major A roads only. The key is the secret
+// NH_KEY. National Highways allows 10 calls a minute, so the whole country's
+// closures are fetched at most every 5 minutes and filtered by distance here.
+
+const NH_URL = "https://api.data.nationalhighways.co.uk/roads/v2.0/closures";
+const NH_CACHE_MS = 5 * 60 * 1000;
+const NH_MAX_PAGES = 6;
+let closures = null; // { at, items }
+
+async function traffic(url, env) {
+  if (!env.NH_KEY) return json({ error: "No traffic key configured" }, 503);
+  const lat = parseFloat(url.searchParams.get("lat"));
+  const lon = parseFloat(url.searchParams.get("lon"));
+  const radius = Math.min(80, Math.max(2, Number(url.searchParams.get("radius")) || 25));
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return json({ error: "lat and lon are required" }, 400);
+
+  let stale = false;
+  if (!closures || Date.now() - closures.at > NH_CACHE_MS) {
+    try {
+      closures = { at: Date.now(), items: await fetchClosures(env) };
+    } catch (err) {
+      if (!closures) return json({ error: String(err.message || err) }, 502);
+      stale = true;
+    }
+  }
+
+  const now = Date.now();
+  const items = closures.items
+    .filter((c) => c.start <= now + 15 * 60000 && (!c.end || c.end >= now))
+    .map((c) => ({ ...c, km: nearest(c.points, lat, lon) }))
+    .filter((c) => c.km <= radius)
+    .sort((a, b) => (b.unplanned - a.unplanned) || (a.km - b.km))
+    .slice(0, 12)
+    .map((c) => ({
+      description: c.description,
+      kind: c.kind,
+      unplanned: c.unplanned,
+      until: c.end ? new Date(c.end).toISOString() : null,
+      km: Math.round(c.km * 10) / 10,
+    }));
+  return json({ source: "National Highways", radius, generated: new Date(closures.at).toISOString(), stale, items });
+}
+
+async function fetchClosures(env) {
+  const iso = (ms) => new Date(ms).toISOString().slice(0, 19);
+  const now = Date.now();
+  const windows = [
+    { type: "unplanned", from: now - 24 * 3600000, to: now },
+    { type: "planned", from: now - 12 * 3600000, to: now + 3600000 },
+  ];
+  const out = [];
+  for (const w of windows) {
+    let next = `${NH_URL}?closureType=${w.type}&startDateTime=${iso(w.from)}&endDateTime=${iso(w.to)}`;
+    for (let page = 0; next && page < NH_MAX_PAGES; page++) {
+      const res = await fetch(next, {
+        headers: {
+          "Ocp-Apim-Subscription-Key": env.NH_KEY,
+          "X-Response-MediaType": "application/json",
+          "X-Data-Format": "DATEXII",
+        },
+      });
+      if (!res.ok) throw new Error("National Highways replied " + res.status);
+      const body = await res.json();
+      out.push(...closuresFrom(body, w.type === "unplanned"));
+      const link = res.headers.get("x-next");
+      next = link && link.startsWith("https://api.data.nationalhighways.co.uk/") ? link : null;
+    }
+  }
+  return out;
+}
+
+// Look anywhere under obj for keys with this name (DATEX II nests deeply).
+function findAll(obj, key, found = [], depth = 0) {
+  if (!obj || typeof obj !== "object" || depth > 25) return found;
+  for (const [k, v] of Object.entries(obj)) {
+    if (k === key) found.push(v);
+    if (v && typeof v === "object") findAll(v, key, found, depth + 1);
+  }
+  return found;
+}
+
+function closuresFrom(body, unplanned) {
+  const items = [];
+  const payload = body.D2Payload || body.d2Payload || body;
+  for (const situation of payload.situation || []) {
+    for (const rec of situation.situationRecord || []) {
+      const key = Object.keys(rec || {}).find((k) => k.startsWith("sit"));
+      const r = key ? rec[key] : rec;
+      if (!r) continue;
+      const validity = r.validity || {};
+      if (validity.validityStatus === "suspended") continue;
+      const spec = validity.validityTimeSpecification || {};
+      const start = Date.parse(spec.overallStartTime) || 0;
+      const end = Date.parse(spec.overallEndTime) || 0;
+      const mgmt = r.roadOrCarriagewayOrLaneManagementType;
+      const type = (mgmt && (mgmt.value || mgmt)) || "";
+      const kind = type === "carriagewayClosures" ? "Road closed"
+        : type === "laneClosures" ? "Lane closed"
+        : unplanned ? "Incident" : "Roadworks";
+      const description = findAll(r.locationReference, "locationDescription")
+        .map((d) => (typeof d === "string" ? d : d && (d.value || (d.values && d.values[0] && d.values[0].value))))
+        .find((d) => typeof d === "string" && d.trim());
+      const points = [];
+      for (const list of findAll(r.locationReference, "posList")) {
+        const text = typeof list === "string" ? list : list && list.value;
+        if (typeof text !== "string") continue;
+        const nums = text.trim().split(/\s+/).map(Number);
+        for (let i = 0; i + 1 < nums.length; i += 2) points.push([nums[i], nums[i + 1]]);
+      }
+      for (const p of findAll(r.locationReference, "pointCoordinates")) {
+        if (p && Number.isFinite(p.latitude) && Number.isFinite(p.longitude)) points.push([p.latitude, p.longitude]);
+      }
+      if (!points.length) continue;
+      items.push({ description: description || "Closure", kind, unplanned, start, end, points });
+    }
+  }
+  return items;
+}
+
+function nearest(points, lat, lon) {
+  let best = Infinity;
+  for (const [plat, plon] of points) {
+    const dLat = ((plat - lat) * Math.PI) / 180;
+    const dLon = ((plon - lon) * Math.PI) / 180;
+    const a = Math.sin(dLat / 2) ** 2 +
+      Math.cos((lat * Math.PI) / 180) * Math.cos((plat * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
+    best = Math.min(best, 12742 * Math.asin(Math.sqrt(a)));
+  }
+  return best;
 }

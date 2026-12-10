@@ -187,6 +187,21 @@ button.primary { background: var(--amber); color: #000; border-color: var(--ambe
 .weather-hour { display: flex; flex-direction: column; gap: 2px; }
 .weather-message { color: var(--amber-dim); padding: 8px 0; }
 
+/* Traffic */
+.traffic-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.15em 1ch;
+    align-items: baseline;
+    padding: 0.3em 0;
+    border-bottom: 1px solid #1a160d;
+}
+.traffic-kind { font-size: 0.75em; color: var(--amber-dim); white-space: nowrap; }
+.traffic-unplanned { color: var(--red); text-shadow: 0 0 6px rgba(255, 90, 60, 0.5); }
+.traffic-row .weather-dim { grid-row: 1; grid-column: 2; }
+.traffic-desc { grid-column: 1 / -1; }
+.traffic-clear { color: var(--green); padding: 8px 0; }
+
 /* Ticker */
 .widget-ticker { padding: 10px 0; }
 .widget-news { display: flex; align-items: center; gap: 1ch; padding: 10px 0 10px 14px; }
