@@ -6,6 +6,9 @@
  *
  *   GET /api/health                       -> { live: true|false }
  *   GET /api/board?station=HWY&towards=MYB -> departures and arrivals
+ *   GET /api/watch?station=MYB&towards=HWY&key=... -> next trains as short
+ *       plain text for an iPhone Shortcut / Apple Watch notification.
+ *       Needs the secret WATCH_KEY; key must match it.
  *
  * The Realtime Trains token is read from the secret RTT_TOKEN, which is set in
  * the Cloudflare dashboard (Worker > Settings > Variables and Secrets).
@@ -33,6 +36,9 @@ export default {
     }
     if (url.pathname === "/api/board") {
       return board(url, env);
+    }
+    if (url.pathname === "/api/watch") {
+      return watch(url, env);
     }
     if (url.pathname === "/api/news") {
       return news(url);
@@ -63,11 +69,20 @@ async function board(url, env) {
     return json({ error: "station and towards must be 3-letter station codes" }, 400);
   }
 
+  try {
+    const body = await getBoard(station, towards, env);
+    return json(body, 200, body.stale ? {} : { "cache-control": `public, max-age=${CACHE_SECONDS}` });
+  } catch (err) {
+    return json({ error: String(err.message || err) }, 502);
+  }
+}
+
+// Fetch a board from Realtime Trains, cached for CACHE_SECONDS. If RTT fails,
+// return the last good board marked stale, so a blip doesn't blank the screen.
+async function getBoard(station, towards, env) {
   const key = station + "|" + towards;
   const hit = memo.get(key);
-  if (hit && Date.now() - hit.at < CACHE_SECONDS * 1000) {
-    return json(hit.body, 200, { "cache-control": `public, max-age=${CACHE_SECONDS}` });
-  }
+  if (hit && Date.now() - hit.at < CACHE_SECONDS * 1000) return hit.body;
 
   try {
     const params = new URLSearchParams({ code: station, timeWindow: "120" });
@@ -82,12 +97,80 @@ async function board(url, env) {
       arrivals: towards ? [] : arrivalsFrom(data),
     };
     memo.set(key, { at: Date.now(), body });
-    return json(body, 200, { "cache-control": `public, max-age=${CACHE_SECONDS}` });
+    return body;
   } catch (err) {
-    // Serve the last good board if we have one, so a blip doesn't blank the screen.
-    if (hit) return json({ ...hit.body, stale: true });
-    return json({ error: String(err.message || err) }, 502);
+    if (hit) return { ...hit.body, stale: true };
+    throw err;
   }
+}
+
+// ---- Apple Watch / iPhone Shortcut text ------------------------------------
+// One short block of plain text that fits a watch notification, e.g.
+//   Marylebone (RTT)
+//   17:27 High Wycombe P3
+//   17:42 Aylesbury P5?   <- "?" means booked platform, not yet confirmed
+// Protected by the secret WATCH_KEY so only your Shortcut can call it. This
+// matters once platform data comes from the National Rail staff feed, whose
+// licence bars showing predicted platforms publicly.
+
+async function watch(url, env) {
+  const text = (body, status = 200) =>
+    new Response(body, {
+      status,
+      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+    });
+  if (!env.WATCH_KEY) return text("Watch alerts not set up (no WATCH_KEY secret).", 503);
+  if (!(await sameText(url.searchParams.get("key") || "", env.WATCH_KEY))) return text("Wrong key.", 403);
+  if (!env.RTT_TOKEN) return text("No train data token configured.", 503);
+
+  const station = (url.searchParams.get("station") || "MYB").toUpperCase();
+  const towards = (url.searchParams.get("towards") || "").toUpperCase();
+  const count = Math.min(6, Math.max(1, Number(url.searchParams.get("count")) || 3));
+  if (!CRS.test(station) || (towards && !CRS.test(towards))) {
+    return text("station and towards must be 3-letter station codes.", 400);
+  }
+
+  let body;
+  try {
+    body = await getBoard(station, towards, env);
+  } catch (err) {
+    return text("Train times unavailable right now.", 502);
+  }
+  return text(watchText(body, count));
+}
+
+const WATCH_NAMES = { MYB: "Marylebone" };
+
+function watchText(body, count) {
+  const hhmm = (iso) =>
+    new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
+  const rows = body.departures.slice(0, count).map((r) => {
+    const sched = hhmm(r.scheduled);
+    let line = sched + " " + r.place;
+    if (r.cancelled) return line + " CANCELLED";
+    line += " " + (r.platform ? "P" + r.platform + (r.platformConfirmed ? "" : "?") : "P?");
+    if (r.expected) {
+      const exp = hhmm(r.expected);
+      if (exp !== sched) line += " exp " + exp;
+    }
+    return line;
+  });
+  const title = (WATCH_NAMES[body.station] || body.station) + " (RTT)" + (body.stale ? " old data" : "");
+  return [title, ...(rows.length ? rows : ["No trains in the next 2 hours"])].join("\n");
+}
+
+// Compare two strings without leaking how much of them matched.
+async function sameText(a, b) {
+  const enc = new TextEncoder();
+  const [ha, hb] = await Promise.all([
+    crypto.subtle.digest("SHA-256", enc.encode(a)),
+    crypto.subtle.digest("SHA-256", enc.encode(b)),
+  ]);
+  const x = new Uint8Array(ha);
+  const y = new Uint8Array(hb);
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
+  return diff === 0;
 }
 
 // RTT tokens come in two kinds: a long-life refresh token that is swapped for
