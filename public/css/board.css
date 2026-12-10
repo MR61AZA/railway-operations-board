@@ -189,6 +189,19 @@ button.primary { background: var(--amber); color: #000; border-color: var(--ambe
 
 /* Ticker */
 .widget-ticker { padding: 10px 0; }
+.widget-news { display: flex; align-items: center; gap: 1ch; padding: 10px 0 10px 14px; }
+.news-label {
+    flex: none;
+    background: var(--amber);
+    color: #000;
+    text-shadow: none;
+    padding: 2px 8px;
+    border-radius: 3px;
+    text-decoration: none;
+    font-weight: bold;
+}
+.layout-board .widget-news,
+.layout-split .widget-news { grid-column: 1 / -1; }
 
 @media (prefers-reduced-motion: reduce) {
     .marquee { animation: none; padding-left: 0; white-space: normal; }

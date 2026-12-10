@@ -20,13 +20,14 @@
     <form id="settings-form" class="settings-panel" autocomplete="off">
         <h2>Screen settings</h2>
 
-        <label>Station
-            <select name="station"></select>
+        <label>Station (type to search)
+            <input name="station" list="station-list" placeholder="e.g. High Wycombe" required>
         </label>
 
-        <label>Only show trains towards
-            <select name="towards"></select>
+        <label>Only show trains towards (optional)
+            <input name="towards" list="station-list" placeholder="Any direction">
         </label>
+        <datalist id="station-list"></datalist>
 
         <fieldset>
             <legend>Widgets (top one is the main display)</legend>
@@ -39,6 +40,10 @@
 
         <label>Departure rows
             <input name="rows" type="number" min="3" max="20">
+        </label>
+
+        <label>News headlines (Sky News)
+            <select name="newsFeed"></select>
         </label>
 
         <label>Ticker message
@@ -57,12 +62,14 @@
     </form>
 </div>
 
+<script src="js/stations-uk.js"></script>
 <script src="js/network.js"></script>
 <script src="js/live.js"></script>
 <script src="js/os.js"></script>
 <script src="js/widgets/rail.js"></script>
 <script src="js/widgets/general.js"></script>
 <script src="js/widgets/weather.js"></script>
+<script src="js/widgets/news.js"></script>
 <script src="js/app.js"></script>
 
 </body>

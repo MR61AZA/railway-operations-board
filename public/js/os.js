@@ -24,13 +24,21 @@
     split: "Two equal columns",
     stack: "Full width, one under another",
   };
+  const NEWS_FEEDS = {
+    home: "Top stories",
+    uk: "UK",
+    world: "World",
+    business: "Business",
+    technology: "Technology",
+  };
   const DEFAULTS = {
     station: "HWY",
     towards: "",
     widgets: ["departures", "clock", "weather", "arrivals", "ticker"],
     layout: "board",
     rows: 8,
-    message: "Welcome to Dashboard OS. Sample timetable shown until live rail data is connected.",
+    newsFeed: "home",
+    message: "Welcome to Dashboard OS.",
   };
 
   const registry = new Map();
@@ -58,6 +66,7 @@
     out.widgets = (out.widgets || []).filter((id) => registry.has(id));
     if (!LAYOUTS[out.layout]) out.layout = DEFAULTS.layout;
     out.rows = Math.min(20, Math.max(3, parseInt(out.rows, 10) || DEFAULTS.rows));
+    if (!NEWS_FEEDS[out.newsFeed]) out.newsFeed = DEFAULTS.newsFeed;
     out.message = String(out.message || "").slice(0, 300);
     return out;
   }
@@ -97,6 +106,7 @@
     p.set("widgets", cfg.widgets.join(","));
     p.set("layout", cfg.layout);
     p.set("rows", String(cfg.rows));
+    if (cfg.widgets.includes("news")) p.set("newsFeed", cfg.newsFeed);
     return p.toString();
   }
 
@@ -137,6 +147,7 @@
     register,
     widgets: registry,
     layouts: LAYOUTS,
+    newsFeeds: NEWS_FEEDS,
     defaults: DEFAULTS,
     loadConfig,
     saveConfig,

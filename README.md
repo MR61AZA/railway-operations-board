@@ -32,19 +32,35 @@ Without the secret, or if the API is down, the boards fall back to a
 **sample timetable** (`public/js/network.js`) and say so on screen.
 Platforms that are planned but not yet confirmed are shown dimmer.
 
+## Stations
+
+Any National Rail station can be chosen (type to search in Settings). The
+station list in `public/js/stations-uk.js` comes from
+[uk-railway-stations](https://github.com/davwheat/uk-railway-stations) by
+David Wheatley, licensed under the
+[Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+
+## News
+
+The news widget shows Sky News headlines from their public RSS feeds, fetched
+by the Worker (`/api/news`) and credited on screen. Personal, non-commercial
+use only.
+
 ## Files
 
 | File | What it does |
 | --- | --- |
 | `wrangler.jsonc` | Cloudflare Worker settings |
-| `worker/index.js` | Serves the site and the `/api/board` live train endpoint |
+| `worker/index.js` | Serves the site, live trains (`/api/board`) and news (`/api/news`) |
 | `public/js/live.js` | Fetches live boards from the Worker, falls back to sample |
 | `public/index.html` | Page shell, toolbar and settings panel |
 | `public/css/board.css` | Amber dot-matrix departure board styling and layouts |
+| `public/js/stations-uk.js` | Every UK station with its code and location |
 | `public/js/network.js` | Stations, routes and the sample timetable |
 | `public/js/os.js` | Widget registry, configuration (saved settings and URL) and layout |
 | `public/js/widgets/rail.js` | Departures and arrivals widgets |
 | `public/js/widgets/general.js` | Clock and message ticker widgets |
+| `public/js/widgets/news.js` | Sky News headlines ticker |
 | `public/js/widgets/weather.js` | Weather at the chosen station, from Open-Meteo (no key needed for non-commercial use) |
 | `public/js/app.js` | Settings panel, keyboard shortcuts and start-up |
 

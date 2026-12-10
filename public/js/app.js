@@ -15,14 +15,41 @@
     return o;
   }
 
-  function stationOptions(select, codes, selected, blankLabel) {
-    select.innerHTML = "";
-    if (blankLabel) select.appendChild(option("", blankLabel, !selected));
-    codes.forEach((crs) => select.appendChild(option(crs, OS.network.stations[crs] + " (" + crs + ")", crs === selected)));
+  function stationLabel(crs) {
+    return crs ? OS.network.stations[crs] + " (" + crs + ")" : "";
   }
 
-  function fillTowards(station, selected) {
-    stationOptions(form.towards, OS.network.destinationsFrom(station), selected, "All directions");
+  // Accepts "High Wycombe (HWY)", "HWY" or "high wycombe". Returns a CRS code or "".
+  function parseStation(text) {
+    const stations = OS.network.stations;
+    const t = String(text || "").trim();
+    if (!t) return "";
+    const m = t.match(/\(([A-Za-z]{3})\)\s*$/);
+    if (m && stations[m[1].toUpperCase()]) return m[1].toUpperCase();
+    if (/^[A-Za-z]{3}$/.test(t) && stations[t.toUpperCase()]) return t.toUpperCase();
+    const lower = t.toLowerCase();
+    return Object.keys(stations).find((c) => stations[c].toLowerCase() === lower) || "";
+  }
+
+  function fillStationList() {
+    const list = document.getElementById("station-list");
+    if (list.childElementCount) return;
+    const frag = document.createDocumentFragment();
+    Object.keys(OS.network.stations)
+      .sort((a, b) => OS.network.stations[a].localeCompare(OS.network.stations[b]))
+      .forEach((crs) => {
+        const o = document.createElement("option");
+        o.value = stationLabel(crs);
+        frag.appendChild(o);
+      });
+    list.appendChild(frag);
+  }
+
+  function checkStations() {
+    const ok = Boolean(parseStation(form.station.value));
+    form.station.setCustomValidity(ok ? "" : "Pick a station from the list");
+    const t = form.towards.value.trim();
+    form.towards.setCustomValidity(!t || parseStation(t) ? "" : "Pick a station from the list, or leave blank");
   }
 
   // Widget list: a checkbox per widget plus up/down buttons to set the order.
@@ -64,23 +91,26 @@
       .filter((li) => li.querySelector("input").checked)
       .map((li) => li.dataset.id);
     return {
-      station: form.station.value,
-      towards: form.towards.value,
+      station: parseStation(form.station.value) || OS.config.station,
+      towards: parseStation(form.towards.value),
       layout: form.layout.value,
       rows: form.rows.value,
+      newsFeed: form.newsFeed.value,
       message: form.message.value,
       widgets,
     };
   }
 
   function fillForm(cfg) {
-    const all = Object.keys(OS.network.stations).sort((a, b) =>
-      OS.network.stations[a].localeCompare(OS.network.stations[b]));
-    stationOptions(form.station, all, cfg.station);
-    fillTowards(cfg.station, cfg.towards);
+    fillStationList();
+    form.station.value = stationLabel(cfg.station);
+    form.towards.value = stationLabel(cfg.towards);
+    checkStations();
     form.layout.innerHTML = "";
     Object.entries(OS.layouts).forEach(([k, v]) => form.layout.appendChild(option(k, v, k === cfg.layout)));
     form.rows.value = cfg.rows;
+    form.newsFeed.innerHTML = "";
+    Object.entries(OS.newsFeeds).forEach(([k, v]) => form.newsFeed.appendChild(option(k, v, k === cfg.newsFeed)));
     form.message.value = cfg.message;
     fillWidgets(cfg.widgets);
     updateLink();
@@ -101,7 +131,8 @@
     panel.hidden = true;
   }
 
-  form.station.addEventListener("change", () => fillTowards(form.station.value, ""));
+  form.station.addEventListener("input", checkStations);
+  form.towards.addEventListener("input", checkStations);
   form.addEventListener("input", updateLink);
   form.addEventListener("click", updateLink);
   form.addEventListener("submit", (e) => {

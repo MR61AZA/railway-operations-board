@@ -45,6 +45,14 @@
     OXF: [51.7535, -1.2700],
   };
 
+  // Add every UK station (from js/stations-uk.js) so any station can be chosen.
+  // Live data and weather work anywhere; the sample timetable only covers the
+  // routes below.
+  (window.DashboardOS && window.DashboardOS.ukStations || []).forEach(([crs, name, lat, lon]) => {
+    if (!STATIONS[crs]) STATIONS[crs] = name;
+    if (!COORDS[crs]) COORDS[crs] = [lat, lon];
+  });
+
   // Each route: stops with minutes from London, and how often trains run.
   // "downFirst" and "upFirst" are the minute past the hour of the first train
   // from each end. Times are approximate and for display only.
