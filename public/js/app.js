@@ -168,6 +168,21 @@
   ["mousemove", "touchstart", "keydown"].forEach((ev) => document.addEventListener(ev, wake));
   wake();
 
+  // Keep the screen awake while the board is showing (where the browser allows it).
+  let wakeLock = null;
+  async function keepAwake() {
+    if (!("wakeLock" in navigator) || document.visibilityState !== "visible" || wakeLock) return;
+    try {
+      wakeLock = await navigator.wakeLock.request("screen");
+      wakeLock.addEventListener("release", () => { wakeLock = null; });
+    } catch (e) {
+      /* not allowed yet (e.g. needs a tap first); try again on the next tap */
+    }
+  }
+  document.addEventListener("visibilitychange", keepAwake);
+  ["click", "touchend"].forEach((ev) => document.addEventListener(ev, keepAwake));
+  keepAwake();
+
   OS.config = OS.loadConfig();
   OS.mount(root);
 })();
