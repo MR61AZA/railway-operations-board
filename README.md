@@ -32,6 +32,16 @@ Without the secret, or if the API is down, the boards fall back to a
 **sample timetable** (`public/js/network.js`) and say so on screen.
 Platforms that are planned but not yet confirmed are shown dimmer.
 
+## Apple Watch platform alert
+
+`/api/watch?station=MYB&towards=HWY&key=YOUR_KEY` returns the next 3
+departures as short plain text for an iPhone Shortcut, which shows it as a
+notification on the watch. `P3` is a confirmed platform, `P5?` is the booked
+platform not yet confirmed, `P?` means none yet. Add `&count=5` for more trains.
+It needs the Cloudflare secret `WATCH_KEY` (any long made-up password) and
+refuses calls without the matching `key`, because the predicted platforms
+planned from the National Rail staff feed must not be shown publicly.
+
 ## Stations
 
 Any National Rail station can be chosen (type to search in Settings). The
@@ -60,7 +70,7 @@ limit.
 | File | What it does |
 | --- | --- |
 | `wrangler.jsonc` | Cloudflare Worker settings |
-| `worker/index.js` | Serves the site, live trains (`/api/board`), news (`/api/news`) and traffic (`/api/traffic`) |
+| `worker/index.js` | Serves the site, live trains (`/api/board`), watch text (`/api/watch`), news (`/api/news`) and traffic (`/api/traffic`) |
 | `public/js/live.js` | Fetches live boards from the Worker, falls back to sample |
 | `public/index.html` | Page shell, toolbar and settings panel |
 | `public/css/board.css` | Amber dot-matrix departure board styling and layouts |
