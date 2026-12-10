@@ -26,8 +26,8 @@ html, body {
 /* Toolbar: fades out when the mouse is still. */
 .toolbar {
     position: fixed;
-    top: 8px;
-    right: 12px;
+    top: calc(8px + env(safe-area-inset-top));
+    right: calc(12px + env(safe-area-inset-right));
     display: flex;
     gap: 8px;
     align-items: center;
@@ -58,7 +58,8 @@ button.primary { background: var(--amber); color: #000; border-color: var(--ambe
 .dashboard {
     display: grid;
     gap: 16px;
-    padding: 48px 16px 16px;
+    padding: calc(48px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
+             calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
     min-height: 100vh;
     align-content: start;
 }
@@ -263,3 +264,22 @@ button.primary { background: var(--amber); color: #000; border-color: var(--ambe
 .widget-list label { flex-direction: row; flex: 1; align-items: center; }
 .widget-list .move { padding: 2px 8px; }
 .settings-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: auto; }
+
+/* Phones: one column, the same readable size for every widget, tighter rows.
+   Kept last so it overrides the desktop sizes above. */
+@media (max-width: 600px) {
+    :root { --size: 17px; }
+    .dashboard { gap: 10px; padding-left: calc(8px + env(safe-area-inset-left)); padding-right: calc(8px + env(safe-area-inset-right)); }
+    .widget, .widget-main { font-size: 16px; padding: 12px; letter-spacing: 0.03em; }
+    .widget-departures { font-size: 17px; }
+    .row { grid-template-columns: 5.6ch minmax(0, 1fr) 3.5ch 9.5ch; gap: 0.6ch; }
+    .board-compact .row { grid-template-columns: 5.6ch minmax(0, 1fr) 3.5ch 9.5ch; }
+    .row-head > span { font-size: 0.7em; }
+    .board-title-main { white-space: normal; }
+    .clock-time { font-size: 2em; }
+    .sample-badge { font-size: 11px; }
+    .weather-hours { grid-template-columns: repeat(3, 1fr); row-gap: 8px; }
+    .toolbar .brand { display: none; }
+    button { padding: 8px 12px; }
+    .settings-panel { font-size: 16px; } /* 16px stops iPhones zooming into fields */
+}
