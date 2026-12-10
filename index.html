@@ -1,51 +1,67 @@
 <!DOCTYPE html>
-<html>
+<html lang="en-GB">
 <head>
-    <title>Marylebone Operations Board</title>
-    <link rel="stylesheet" href="style.css">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dashboard OS</title>
+    <link rel="stylesheet" href="css/board.css">
 </head>
 <body>
 
-<div class="header">
-    MARYLEBONE LIVE OPERATIONS BOARD
+<div class="toolbar">
+    <span class="brand">Dashboard OS</span>
+    <button id="open-settings" type="button" title="Settings (S)">Settings</button>
+    <button id="fullscreen" type="button" title="Full screen (F)">Full screen</button>
 </div>
 
-<div class="clock" id="clock">
-    00:00:00
+<main id="dashboard" class="dashboard"></main>
+
+<div id="settings" class="settings" hidden>
+    <form id="settings-form" class="settings-panel" autocomplete="off">
+        <h2>Screen settings</h2>
+
+        <label>Station
+            <select name="station"></select>
+        </label>
+
+        <label>Only show trains towards
+            <select name="towards"></select>
+        </label>
+
+        <fieldset>
+            <legend>Widgets (top one is the main display)</legend>
+            <ul id="widget-list" class="widget-list"></ul>
+        </fieldset>
+
+        <label>Layout
+            <select name="layout"></select>
+        </label>
+
+        <label>Departure rows
+            <input name="rows" type="number" min="3" max="20">
+        </label>
+
+        <label>Ticker message
+            <textarea name="message" rows="2" maxlength="300"></textarea>
+        </label>
+
+        <label>Link to this screen
+            <input id="share-link" type="text" readonly>
+        </label>
+
+        <div class="settings-actions">
+            <button type="button" id="settings-reset">Reset</button>
+            <button type="button" id="settings-cancel">Cancel</button>
+            <button type="submit" class="primary">Show screen</button>
+        </div>
+    </form>
 </div>
 
-<table>
-    <tr>
-        <th>Time</th>
-        <th>Destination</th>
-        <th>Plat</th>
-        <th>Status</th>
-    </tr>
-
-    <tr>
-        <td>09:37</td>
-        <td>Oxford</td>
-        <td>2</td>
-        <td>Expected (97%)</td>
-    </tr>
-
-    <tr>
-        <td>09:42</td>
-        <td>Birmingham Moor Street</td>
-        <td>4</td>
-        <td>On Time</td>
-    </tr>
-
-    <tr>
-        <td>09:45</td>
-        <td>Aylesbury</td>
-        <td>6</td>
-        <td>Expected (94%)</td>
-    </tr>
-
-</table>
-
-<script src="script.js"></script>
+<script src="js/network.js"></script>
+<script src="js/os.js"></script>
+<script src="js/widgets/rail.js"></script>
+<script src="js/widgets/general.js"></script>
+<script src="js/app.js"></script>
 
 </body>
 </html>
