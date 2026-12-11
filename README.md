@@ -36,7 +36,7 @@ Platforms that are planned but not yet confirmed are shown dimmer.
 
 `/api/watch?station=MYB&towards=HWY&key=YOUR_KEY` returns the next 3
 departures as short plain text for an iPhone Shortcut, which shows it as a
-notification on the watch. `P3` is a confirmed platform, `P5?` is the booked
+notification on the watch. `(F)` marks the listed train that reaches the `towards` station first. `P3` is a confirmed platform, `P5?` is the booked
 platform not yet confirmed, `P?` means none yet. Add `&count=5` for more trains.
 It needs the Cloudflare secret `WATCH_KEY` (any long made-up password) and
 refuses calls without the matching `key`, because the predicted platforms
