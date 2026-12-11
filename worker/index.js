@@ -108,7 +108,8 @@ async function getBoard(station, towards, env) {
 // One short block of plain text that fits a watch notification, e.g.
 //   Marylebone
 //   17:27 High Wycombe P3
-//   17:42 Aylesbury P5?   <- "?" means booked platform, not yet confirmed
+//   17:42 Aylesbury P5? (F)  <- "?" booked platform, not yet confirmed;
+//                              (F) first of these to reach `towards`
 // Protected by the secret WATCH_KEY so only your Shortcut can call it. This
 // matters once platform data comes from the National Rail staff feed, whose
 // licence bars showing predicted platforms publicly.
@@ -136,15 +137,53 @@ async function watch(url, env) {
   } catch (err) {
     return text("Train times unavailable right now.", 502);
   }
-  return text(watchText(body, count));
+  // Arrival times at the destination, so the first train to get there can be
+  // marked (F). Best effort: without them the text is shown unmarked.
+  let arrivals = null;
+  if (towards) {
+    try {
+      arrivals = await getArrivals(towards, station, env);
+    } catch (err) {
+      /* no (F) marker this time */
+    }
+  }
+  return text(watchText(body, count, arrivals));
+}
+
+// Arrivals at `at` from trains that called at `from`, as id -> arrival time
+// (ms), cached like the boards. One extra Realtime Trains call per 2 minutes.
+async function getArrivals(at, from, env) {
+  const key = "arr|" + at + "|" + from;
+  const hit = memo.get(key);
+  if (hit && Date.now() - hit.at < CACHE_SECONDS * 1000) return hit.body;
+  const params = new URLSearchParams({ code: at, filterFrom: from, timeWindow: "120" });
+  const data = await rtt("/gb-nr/location?" + params.toString(), env);
+  const times = {};
+  for (const s of (data.services || []).filter(isPublic)) {
+    const id = s.scheduleMetadata && s.scheduleMetadata.uniqueIdentity;
+    const t = (s.temporalData || {}).arrival;
+    if (!id || !t || t.isCancelled) continue;
+    const when = Date.parse(t.realtimeActual || t.realtimeForecast || t.realtimeEstimate || t.scheduleAdvertised);
+    if (when) times[id] = when;
+  }
+  memo.set(key, { at: Date.now(), body: times });
+  return times;
 }
 
 const WATCH_NAMES = { MYB: "Marylebone" };
 
-function watchText(body, count) {
+function watchText(body, count, arrivals) {
   const hhmm = (iso) =>
     new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
-  const rows = body.departures.slice(0, count).map((r) => {
+  const list = body.departures.slice(0, count);
+  // (F) = the listed train that reaches the destination first. Only shown
+  // when at least two listed trains have a known arrival time.
+  let fastest = null;
+  if (arrivals) {
+    const known = list.filter((r) => !r.cancelled && r.id && arrivals[r.id]);
+    if (known.length >= 2) fastest = known.reduce((a, b) => (arrivals[b.id] < arrivals[a.id] ? b : a));
+  }
+  const rows = list.map((r) => {
     const sched = hhmm(r.scheduled);
     let line = sched + " " + r.place;
     if (r.cancelled) return line + " CANCELLED";
@@ -153,6 +192,7 @@ function watchText(body, count) {
       const exp = hhmm(r.expected);
       if (exp !== sched) line += " exp " + exp;
     }
+    if (r === fastest) line += " (F)";
     return line;
   });
   const title = (WATCH_NAMES[body.station] || body.station) + (body.stale ? " (old data)" : "");
@@ -227,6 +267,7 @@ function rowFrom(s, t, place) {
   const cancelled = Boolean(t.isCancelled) || temporal.displayAs === "CANCELLED";
   const expected = t.realtimeActual || t.realtimeForecast || t.realtimeEstimate || null;
   return {
+    id: (s.scheduleMetadata && s.scheduleMetadata.uniqueIdentity) || "",
     scheduled: t.scheduleAdvertised,
     expected,
     departed: Boolean(t.realtimeActual),
