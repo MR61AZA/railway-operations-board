@@ -106,7 +106,7 @@ async function getBoard(station, towards, env) {
 
 // ---- Apple Watch / iPhone Shortcut text ------------------------------------
 // One short block of plain text that fits a watch notification, e.g.
-//   Marylebone (RTT)
+//   Marylebone
 //   17:27 High Wycombe P3
 //   17:42 Aylesbury P5?   <- "?" means booked platform, not yet confirmed
 // Protected by the secret WATCH_KEY so only your Shortcut can call it. This
@@ -155,7 +155,7 @@ function watchText(body, count) {
     }
     return line;
   });
-  const title = (WATCH_NAMES[body.station] || body.station) + " (RTT)" + (body.stale ? " old data" : "");
+  const title = (WATCH_NAMES[body.station] || body.station) + (body.stale ? " (old data)" : "");
   return [title, ...(rows.length ? rows : ["No trains in the next 2 hours"])].join("\n");
 }
 
