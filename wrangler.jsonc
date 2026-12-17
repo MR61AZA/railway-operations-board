@@ -6,6 +6,12 @@
   "name": "railway-operations-board",
   "main": "worker/index.js",
   "compatibility_date": "2026-12-01",
+  // Also serve the dashboard at its own address on the London Monorail domain.
+  // Cloudflare creates the DNS record and certificate on deploy.
+  "routes": [
+    { "pattern": "dashboard.londonmonorail.co.uk", "custom_domain": true }
+  ],
+  "workers_dev": true,
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
