@@ -265,6 +265,85 @@ button.primary { background: var(--amber); color: #000; border-color: var(--ambe
 .widget-list .move { padding: 2px 8px; }
 .settings-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: auto; }
 
+/* Cafe TV: a landscape wall of tiles that fills the screen with no scrolling.
+   The first widget is the big board on the left, the rest are tiles two across
+   on the right (os.js sets --tile-rows), and the ticker or news runs along the
+   bottom. Text inside each tile scales with the tile, so it reads from across
+   the room on a 1080p or 4K screen. */
+/* Narrow or portrait screens get one scrolling column instead. */
+.layout-tiles { grid-template-columns: 1fr; }
+
+@media (min-width: 801px) and (orientation: landscape) {
+    .layout-tiles {
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        overflow: hidden;
+        gap: 1.6vh;
+        padding: 1.8vh 1.4vw;
+        grid-template-columns: 2.7fr 1fr 1fr;
+        grid-template-rows: repeat(var(--tile-rows, 2), minmax(0, 1fr));
+        grid-auto-rows: auto;
+        align-content: stretch;
+    }
+    .layout-tiles .widget-main:not(.widget-strip) { grid-column: 1; grid-row: 1 / span var(--tile-rows, 2); }
+    .layout-tiles.tiles-solo .widget-main { grid-column: 1 / -1; }
+    .layout-tiles.tiles-no-main { grid-template-columns: 1fr 1fr; }
+    .layout-tiles .tile-wide { grid-column: span 2; }
+    .layout-tiles .widget-strip { grid-column: 1 / -1; order: 99; }
+
+    .layout-tiles .widget:not(.widget-strip) {
+        container-type: size;
+        min-height: 0;
+        padding: 0 2.2vh 1.6vh;
+        border: 1px solid #2c2413;
+        border-radius: 1.4vh;
+        background-color: #0b0a06;
+        box-shadow: inset 0 1px 0 rgba(255, 176, 0, 0.08), 0 0.6vh 2vh rgba(0, 0, 0, 0.6);
+        --fs: min(6.4cqh, 7cqw);
+    }
+    /* Every direct child takes the tile's text size; the rest is in em. */
+    .layout-tiles .widget:not(.widget-strip) > * { font-size: var(--fs); }
+
+    /* Tile header: a lit band across the top of each tile. */
+    .layout-tiles .board-title {
+        margin: 0 -2.2vh 0.5em;
+        padding: 0.45em 2.2vh 0.4em;
+        background: linear-gradient(#1c1609, #120e06);
+        border-bottom: 2px solid var(--amber-dim);
+        flex-wrap: nowrap;
+        white-space: nowrap;
+        overflow: hidden;
+    }
+    .layout-tiles .board-title-sub { overflow: hidden; text-overflow: ellipsis; }
+    /* Small tiles get a header big enough to read from across the room. */
+    .layout-tiles .widget:not(.widget-main):not(.widget-strip) > .board-title { font-size: min(8.5cqh, 7.6cqw); }
+    .layout-tiles .row { grid-template-columns: 6.2ch minmax(0, 1fr) 3.5ch 9.5ch; }
+
+    /* Departures and arrivals: fit the chosen number of rows to the tile height. */
+    .layout-tiles .widget.widget-departures:not(.widget-strip) { --fs: min(calc(100cqh / ((var(--rows, 8) + 5) * 1.75)), 3.7cqw); }
+    .layout-tiles .widget.widget-arrivals:not(.widget-strip) { --fs: min(calc(100cqh / ((min(var(--rows, 8), 6) + 3.6) * 1.75)), 4.2cqw); letter-spacing: 0.02em; }
+    .layout-tiles .widget:not(.widget-strip) > .sample-badge { font-size: calc(var(--fs) * 0.45); margin-top: 0.6em; }
+
+    /* Clock: big and centred in its tile. */
+    .layout-tiles .widget-clock { display: flex; flex-direction: column; justify-content: center; }
+    .layout-tiles .widget-clock > .clock-time { font-size: min(34cqh, 15cqw); }
+    .layout-tiles .widget-clock > .clock-date { font-size: min(10cqh, 5.6cqw); }
+
+    /* Weather: big temperature, then the next hours. */
+    .layout-tiles .widget.widget-weather:not(.widget-strip) { --fs: min(8cqh, 7cqw); display: flex; flex-direction: column; }
+    .layout-tiles .weather-temp { font-size: 2.6em; }
+    .layout-tiles .weather-now { flex: 1; }
+    .layout-tiles .weather-hours { margin-top: auto; grid-template-columns: repeat(3, 1fr); row-gap: 0.5em; }
+
+    /* Traffic: room for about four closures. */
+    .layout-tiles .widget.widget-traffic:not(.widget-strip) { --fs: min(5.1cqh, 6.4cqw); }
+    .layout-tiles .traffic-desc { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; text-transform: none; }
+
+    /* Bottom strip: ticker or headlines. */
+    .layout-tiles .widget-strip { font-size: 3.4vh; padding-top: 0.9vh; padding-bottom: 0.9vh; border-radius: 1.4vh; }
+}
+
 /* Phones: one column, the same readable size for every widget, tighter rows.
    Kept last so it overrides the desktop sizes above. */
 @media (max-width: 600px) {

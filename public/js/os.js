@@ -20,6 +20,7 @@
   const OS = (window.DashboardOS = window.DashboardOS || {});
   const STORAGE_KEY = "dashboard-os-config";
   const LAYOUTS = {
+    tiles: "Cafe TV: tiles that fill a landscape screen",
     board: "Main board with sidebar",
     split: "Two equal columns",
     stack: "Full width, one under another",
@@ -35,7 +36,7 @@
     station: "HWY",
     towards: "",
     widgets: ["departures", "clock", "weather", "arrivals", "ticker"],
-    layout: "board",
+    layout: "tiles",
     rows: 8,
     newsFeed: "home",
     message: "Welcome to Dashboard OS.",
@@ -110,11 +111,29 @@
     return p.toString();
   }
 
+  // Widgets that run along the bottom as a full width strip, not a tile.
+  const STRIPS = ["ticker", "news"];
+
+  // Tiles layout: the first widget is the big board on the left, the rest are
+  // tiles two across on the right. An odd one out goes double width, so the
+  // screen is always filled with no gaps and no scrolling.
+  function arrangeTiles(root) {
+    const sections = Array.from(root.querySelectorAll(".widget:not(.widget-strip)"));
+    const hasMain = sections.length > 0 && sections[0].classList.contains("widget-main");
+    const tiles = hasMain ? sections.slice(1) : sections;
+    root.style.setProperty("--tile-rows", String(Math.max(1, Math.ceil(tiles.length / 2))));
+    root.classList.toggle("tiles-solo", tiles.length === 0);
+    root.classList.toggle("tiles-no-main", !hasMain);
+    if (tiles.length % 2 === 1) tiles[tiles.length - 1].classList.add("tile-wide");
+  }
+
   function mount(root) {
     timers.splice(0).forEach(clearInterval);
     drawers = [];
     root.innerHTML = "";
     root.className = "dashboard layout-" + OS.config.layout;
+    root.style.removeProperty("--tile-rows");
+    root.style.setProperty("--rows", String(OS.config.rows));
 
     if (OS.config.widgets.length === 0) {
       const empty = document.createElement("div");
@@ -128,6 +147,7 @@
       const widget = registry.get(id);
       const el = document.createElement("section");
       el.className = "widget widget-" + id + (i === 0 ? " widget-main" : "");
+      if (STRIPS.includes(id)) el.classList.add("widget-strip");
       root.appendChild(el);
       const draw = () => {
         try {
@@ -141,6 +161,7 @@
       drawers.push(draw);
       if (widget.refreshMs) timers.push(setInterval(draw, widget.refreshMs));
     });
+    if (OS.config.layout === "tiles") arrangeTiles(root);
   }
 
   Object.assign(OS, {
