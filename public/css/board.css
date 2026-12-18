@@ -224,6 +224,97 @@ button.primary { background: var(--amber); color: #000; border-color: var(--ambe
     .status-late { animation: none; }
 }
 
+/* Split flap style: the mechanical board with flipping letters (splitflap.js).
+   Each character is a dark flap card with a hinge line across the middle.
+   Sizes are in --cell (one character's width), which fits the board to the
+   width of its panel, and on the Cafe TV tiles to its height too. */
+.style-flap .widget-departures,
+.style-flap .widget-arrivals {
+    background-color: #0e0e0d;
+    background-image: linear-gradient(#141413, #0a0a09);
+    border-color: #262522;
+    text-shadow: none;
+}
+.style-flap .widget-departures .board-title,
+.style-flap .widget-arrivals .board-title { color: #f1ecdc; }
+.flap-wrap { container-type: inline-size; }
+.flapboard {
+    --cell-max: 44px;
+    --cell: min(calc(100cqw / var(--chars)), var(--cell-max));
+    display: grid;
+    column-gap: calc(var(--cell) * 0.6);
+    row-gap: calc(var(--cell) * 0.3);
+    align-items: end;
+    text-transform: none;
+    letter-spacing: 0;
+}
+.flap-label {
+    font-size: max(9px, calc(var(--cell) * 0.5));
+    color: var(--amber-dim);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.flap-label-center { text-align: center; }
+.flap-label-right { text-align: right; }
+.flap-field { display: flex; gap: calc(var(--cell) * 0.08); }
+.flap {
+    position: relative;
+    flex: 1 1 0;
+    height: calc(var(--cell) * 1.7);
+    perspective: calc(var(--cell) * 7);
+    font-family: "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif;
+    font-weight: 700;
+    font-size: calc(var(--cell) * 1.12);
+    line-height: calc(var(--cell) * 1.7);
+    text-align: center;
+    color: #f1ecdc;
+    contain: size layout style; /* a changing letter never re-lays out the rest of the board */
+}
+.flap-half {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 50%;
+    overflow: hidden;
+}
+.flap-half > span { position: absolute; left: 0; right: 0; height: 200%; }
+.flap-top {
+    top: 0;
+    border-radius: calc(var(--cell) * 0.1) calc(var(--cell) * 0.1) 0 0;
+    background: #252422;
+    transform-origin: 50% 100%;
+}
+.flap-top > span { top: 0; }
+.flap-bottom {
+    bottom: 0;
+    border-radius: 0 0 calc(var(--cell) * 0.1) calc(var(--cell) * 0.1);
+    background: #1e1d1b;
+    transform-origin: 50% 0;
+}
+.flap-bottom > span { top: -100%; }
+/* The hinge: a thin dark line where the two halves meet. */
+.flap::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: max(1px, calc(var(--cell) * 0.05));
+    transform: translateY(-50%);
+    background: #050505;
+    z-index: 3;
+}
+/* The moving leaves only exist while a flap is turning. */
+.flap-leaf { visibility: hidden; z-index: 2; backface-visibility: hidden; }
+.flipping .flap-leaf { visibility: visible; }
+.flap-tone-bad .flap { color: #ff6a4d; }
+.flap-tone-late .flap { color: #ffc23d; }
+.flap-tone-dim .flap { color: rgba(241, 236, 220, 0.55); }
+.style-flap .widget > .sample-badge { text-shadow: none; }
+.settings-panel .check-label { flex-direction: row; align-items: flex-start; gap: 8px; }
+.settings-panel .check-label[hidden] { display: none; }
+
 /* Settings panel */
 .settings {
     position: fixed;
@@ -327,6 +418,15 @@ button.primary { background: var(--amber); color: #000; border-color: var(--ambe
     /* Train data credit: tiny, quiet, pinned to the bottom corner of the board. */
     .layout-tiles .widget-departures, .layout-tiles .widget-arrivals { display: flex; flex-direction: column; }
     .layout-tiles .widget:not(.widget-strip) > .sample-badge.credit { margin-top: auto; padding-top: 0.6em; font-size: max(11px, calc(var(--fs) * 0.32)); color: var(--amber-dim); text-shadow: none; letter-spacing: 0.08em; }
+
+    /* Split flap: fit the rows to the tile height as well as its width. */
+    /* The board takes the space left under the title, and the rows spread
+       down a tall tile like a station board, but never too far apart. */
+    .layout-tiles .flap-wrap { container-type: size; flex: 1 1 0; min-height: 0; }
+    .layout-tiles .flapboard {
+        --cell-max: calc(96cqh / (var(--flap-rows, 8) * 2 + 0.9));
+        row-gap: clamp(calc(var(--cell) * 0.3), calc((96cqh - var(--cell) * (var(--flap-rows, 8) * 1.7 + 0.9)) / var(--flap-rows, 8)), calc(var(--cell) * 1.1));
+    }
 
     /* Clock: big and centred in its tile. */
     .layout-tiles .widget-clock { display: flex; flex-direction: column; justify-content: center; }

@@ -49,6 +49,53 @@
     return el;
   }
 
+  // Split flap style: the board is built once and then only the characters
+  // that change flip, so it is never rebuilt on a refresh.
+  const TONE = { bad: "flap-tone-bad", late: "flap-tone-late" };
+
+  // A flap board has a fixed number of letters, so long names are shortened
+  // the way real boards do it before anything is cut off.
+  const SHORT = [[/\bInternational\b/i, "Intl"], [/\bParkway\b/i, "Pkwy"], [/\bStreet\b/i, "St"],
+    [/\bRoad\b/i, "Rd"], [/\bJunction\b/i, "Jn"], [/\bCentral\b/i, "Ctrl"], [/\bAirport\b/i, "Apt"]];
+  function shorten(name, width) {
+    let t = String(name || "");
+    for (const [re, abbr] of SHORT) {
+      if (t.length <= width) break;
+      t = t.replace(re, abbr);
+    }
+    return t;
+  }
+
+  function flapBoard(el, key, heading, columns, rowCount) {
+    if (el.dataset.flapKey !== key || !el._flap) {
+      el.innerHTML = "";
+      delete el.dataset.key;
+      el.dataset.flapKey = key;
+      el.appendChild(heading);
+      el._flap = OS.SplitFlap.create(el, columns, rowCount);
+      el._badge = null;
+    }
+    return el._flap;
+  }
+
+  function flapBadge(el, rows, config) {
+    const badge = sourceBadge(rows, config);
+    const text = badge ? badge.textContent : "";
+    if (el._badgeText === text) return;
+    el._badgeText = text;
+    if (el._badge) el._badge.remove();
+    el._badge = badge;
+    if (badge) el.appendChild(badge);
+  }
+
+  function clearFlap(el) {
+    if (!el._flap) return;
+    el._flap = null;
+    el._badge = null;
+    el._badgeText = undefined;
+    delete el.dataset.flapKey;
+  }
+
   OS.register({
     id: "departures",
     name: "Departures",
@@ -59,6 +106,25 @@
         towards: config.towards,
         limit: config.rows,
       });
+
+      if (config.boardStyle === "flap") {
+        const station = network.stations[config.station];
+        const sub = config.towards ? "Towards " + network.stations[config.towards] : "All trains";
+        const board = flapBoard(el, ["dep", config.station, config.towards, config.rows].join("|"),
+          title("Departures  " + station, sub), [
+            { label: "Time", width: 5 },
+            { label: "Destination", width: 18 },
+            { label: "Plat", width: 3, align: "center" },
+            { label: "Expected", width: 9, align: "right" },
+          ], config.rows);
+        board.set(rows.map((r) => ({
+          cells: [network.formatTime(r.scheduled), shorten(r.destination, 18), r.platform, r.status.text],
+          tones: [null, null, r.platformConfirmed === false ? "flap-tone-dim" : null, TONE[r.status.kind]],
+        })));
+        flapBadge(el, rows, config);
+        return;
+      }
+      clearFlap(el);
       const view = rows.map((r) => [network.formatTime(r.scheduled), r.destination,
         r.platform, r.platformConfirmed, r.status.text, r.callingAt]);
       view.push(rows.label);
@@ -112,6 +178,23 @@
     render(el, ctx) {
       const { config, now, network } = ctx;
       const rows = network.arrivals(config.station, now, { limit: Math.min(config.rows, 6) });
+
+      if (config.boardStyle === "flap") {
+        const count = Math.min(config.rows, 6);
+        const board = flapBoard(el, ["arr", config.station, count].join("|"), title("Arrivals"), [
+          { label: "Time", width: 5 },
+          { label: "From", width: 14 },
+          { label: "Plat", width: 3, align: "center" },
+          { label: "Expected", width: 9, align: "right" },
+        ], count);
+        board.set(rows.map((r) => ({
+          cells: [network.formatTime(r.scheduled), shorten(r.origin, 14), r.platform, r.status.text],
+          tones: [null, null, r.platformConfirmed === false ? "flap-tone-dim" : null, TONE[r.status.kind]],
+        })));
+        flapBadge(el, rows, config);
+        return;
+      }
+      clearFlap(el);
       const view = rows.map((r) => [network.formatTime(r.scheduled), r.origin, r.platform, r.platformConfirmed, r.status.text]);
       view.push(rows.label);
       if (!changed(el, [config.station, view])) return;

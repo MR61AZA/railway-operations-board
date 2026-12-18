@@ -95,6 +95,8 @@
       towards: parseStation(form.towards.value),
       layout: form.layout.value,
       rows: form.rows.value,
+      boardStyle: form.boardStyle.value,
+      flapSound: form.flapSound.checked ? "on" : "off",
       newsFeed: form.newsFeed.value,
       message: form.message.value,
       widgets,
@@ -109,11 +111,20 @@
     form.layout.innerHTML = "";
     Object.entries(OS.layouts).forEach(([k, v]) => form.layout.appendChild(option(k, v, k === cfg.layout)));
     form.rows.value = cfg.rows;
+    form.boardStyle.innerHTML = "";
+    Object.entries(OS.boardStyles).forEach(([k, v]) => form.boardStyle.appendChild(option(k, v, k === cfg.boardStyle)));
+    form.flapSound.checked = cfg.flapSound === "on";
+    syncSoundField();
     form.newsFeed.innerHTML = "";
     Object.entries(OS.newsFeeds).forEach(([k, v]) => form.newsFeed.appendChild(option(k, v, k === cfg.newsFeed)));
     form.message.value = cfg.message;
     fillWidgets(cfg.widgets);
     updateLink();
+  }
+
+  // The clack sound only makes sense with the split flap style.
+  function syncSoundField() {
+    document.getElementById("flap-sound-field").hidden = form.boardStyle.value !== "flap";
   }
 
   function updateLink() {
@@ -134,6 +145,7 @@
   form.station.addEventListener("input", checkStations);
   form.towards.addEventListener("input", checkStations);
   form.addEventListener("input", updateLink);
+  form.boardStyle.addEventListener("change", syncSoundField);
   form.addEventListener("click", updateLink);
   form.addEventListener("submit", (e) => {
     e.preventDefault();

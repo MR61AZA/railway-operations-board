@@ -19,6 +19,20 @@ every push to `main` redeploys the live site.
 
   (High Wycombe, London-bound trains only, with a clock and a message ticker.)
 
+## Board style: dot matrix or split flap
+
+Settings > **Board style** switches the departures and arrivals boards between
+the amber dot matrix look and a **split flap** board, like the old mechanical
+station boards. With split flap, every letter flips forward through its drum
+(space, A to Z, 0 to 9, then punctuation) until it reaches the new one, so a
+departed train makes the whole board ripple up a row. Long names are shortened
+the way real boards do it (Street to St, Parkway to Pkwy and so on).
+
+An optional **clack sound** can be ticked under the style. It is off by
+default, and browsers only play sound after someone has tapped, clicked or
+pressed a key on the page once. In a link: `&boardStyle=flap&flapSound=on`.
+The code is in `public/js/splitflap.js`.
+
 ## Train data
 
 Live times come from the [Realtime Trains API](https://realtimetrains.github.io/api-specification/)
