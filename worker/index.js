@@ -6,8 +6,6 @@
  *
  *   GET /api/health                       -> { live: true|false }
  *   GET /api/board?station=HWY&towards=MYB -> departures and arrivals
- *   GET /api/hills-cafe                   -> live bus times for the Hills Cafe
- *       board (worker/hills-cafe.js, needs the secret BODS_KEY)
  *   GET /api/watch?station=MYB&towards=HWY&key=... -> next trains as short
  *       plain text for an iPhone Shortcut / Apple Watch notification.
  *       Needs the secret WATCH_KEY; key must match it.
@@ -17,8 +15,6 @@
  * Realtime Trains allows about 10 calls a minute and 100 an hour, so each
  * board is cached for 2 minutes.
  */
-
-import hillsCafe from "./hills-cafe.js";
 
 const RTT_BASE = "https://data.rtt.io";
 const CACHE_SECONDS = 120;
@@ -36,7 +32,6 @@ export default {
         live: Boolean(env.RTT_TOKEN),
         source: env.RTT_TOKEN ? "Realtime Trains" : null,
         traffic: Boolean(env.NH_KEY),
-        bus: Boolean(env.BODS_KEY),
       });
     }
     if (url.pathname === "/api/board") {
@@ -47,9 +42,6 @@ export default {
     }
     if (url.pathname === "/api/news") {
       return news(url);
-    }
-    if (url.pathname === "/api/hills-cafe") {
-      return hillsCafe(env);
     }
     if (url.pathname === "/api/traffic") {
       return traffic(url, env);
