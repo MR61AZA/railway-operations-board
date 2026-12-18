@@ -1,0 +1,80 @@
+/* Hills Cafe bus board: one landscape screen, no settings. Uses board.css
+   for the amber dot-matrix look and the weather widget's styles. */
+
+.hc {
+    height: 100vh;
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    grid-template-rows: auto 1fr 1fr auto;
+    grid-template-areas:
+        "head head"
+        "town loop"
+        "town weather"
+        "foot foot";
+    gap: 1.4vh 1.2vw;
+    padding: 2vh 1.5vw;
+    font-size: min(2.6vh, 1.6vw);
+}
+
+.hc-head {
+    grid-area: head;
+    display: flex;
+    align-items: baseline;
+    gap: 1.2em;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    text-shadow: var(--glow);
+}
+.hc-name { font-size: 1.9em; font-weight: bold; }
+.hc-stop { color: var(--amber-dim); font-size: 1.1em; }
+.hc-clock { margin-left: auto; font-size: 1.9em; font-weight: bold; }
+
+.hc-panel { font-size: 1em; display: flex; flex-direction: column; min-height: 0; }
+.hc-town { grid-area: town; font-size: 1.35em; }
+.hc-loop { grid-area: loop; }
+.hc-weather { grid-area: weather; }
+
+.hc-body { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 0.6em; }
+.hc-big { display: flex; align-items: baseline; gap: 0.8em; flex-wrap: wrap; }
+.hc-mins { font-size: 3.4em; font-weight: bold; line-height: 1; }
+.hc-town .hc-mins { font-size: 4.2em; }
+.hc-at { color: var(--amber-dim); font-size: 1.2em; white-space: pre; }
+.hc-where, .hc-back { font-size: 0.95em; }
+.hc-back { color: var(--amber-dim); }
+.hc-then {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4em 1.4em;
+    border-top: 1px solid #1a160d;
+    padding-top: 0.6em;
+    font-size: 0.9em;
+}
+.hc-label { color: var(--amber-dim); }
+.hc-message { color: var(--amber-dim); }
+.hc-stale .hc-mins { opacity: 0.6; }
+
+.hc-weather .weather-temp { font-size: 2.6em; }
+.hc-weather .weather-now { flex: 1; }
+.hc-weather .sample-badge { font-size: 0.6em; }
+
+.hc-foot {
+    grid-area: foot;
+    color: var(--amber-dim);
+    font-size: max(11px, 0.55em);
+    letter-spacing: 0.06em;
+    text-align: right;
+}
+
+/* Phones and portrait screens: one column. */
+@media (orientation: portrait), (max-width: 700px) {
+    .hc {
+        height: auto;
+        min-height: 100vh;
+        grid-template-columns: 1fr;
+        grid-template-rows: none;
+        grid-template-areas: "head" "town" "loop" "weather" "foot";
+        font-size: 16px;
+    }
+    .hc-head { flex-wrap: wrap; }
+    .hc-foot { text-align: left; }
+}

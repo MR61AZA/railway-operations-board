@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#050505">
+    <meta name="robots" content="noindex">
+    <link rel="icon" type="image/png" href="icons/icon-192.png">
+    <title>Hills Cafe buses</title>
+    <link rel="stylesheet" href="css/board.css">
+    <link rel="stylesheet" href="css/hills-cafe.css">
+</head>
+<body>
+
+<main class="hc">
+    <header class="hc-head">
+        <span class="hc-name">Hills Cafe</span>
+        <span class="hc-stop">Buses from Herbert Road South</span>
+        <span class="hc-clock" id="hc-clock"></span>
+    </header>
+
+    <section class="widget hc-panel hc-town" aria-live="polite">
+        <header class="board-title"><span class="board-title-main">To High Wycombe</span><span class="board-title-sub">This side of the road</span></header>
+        <div id="hc-town" class="hc-body"><div class="hc-message">Loading bus times</div></div>
+    </section>
+
+    <section class="widget hc-panel hc-loop" aria-live="polite">
+        <header class="board-title"><span class="board-title-main">Coming round the loop</span><span class="board-title-sub">From town</span></header>
+        <div id="hc-loop" class="hc-body"><div class="hc-message">Loading bus times</div></div>
+    </section>
+
+    <section class="widget widget-weather hc-panel hc-weather" id="hc-weather"></section>
+
+    <footer class="hc-foot" id="hc-foot">Bus times are estimates from live bus positions. Bus data: Bus Open Data Service (DfT), Open Government Licence v3.0. Weather: Open-Meteo.</footer>
+</main>
+
+<script src="js/hills-cafe.js"></script>
+<script src="js/widgets/weather.js"></script>
+<script>HillsCafe.start();</script>
+
+</body>
+</html>

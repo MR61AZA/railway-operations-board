@@ -79,6 +79,20 @@ roads. The key is the Cloudflare secret `NH_KEY`, and the Worker fetches the
 whole country at most every 5 minutes to stay inside their 10-calls-a-minute
 limit.
 
+## Hills Cafe bus board
+
+A one-off screen for Hills Cafe, Micklefield: `/hills-cafe` (add `?demo=1` to
+see made-up times). It shows the next bus into High Wycombe from Herbert Road
+South (stop 040000003214), the next bus coming round the estate loop from town
+(stop 040000003213) with when it should be back, and the weather widget.
+
+Live bus positions come from the DfT Bus Open Data Service (Open Government
+Licence, credit shown on screen). Add a free key from
+https://data.bus-data.dft.gov.uk/ as the Worker secret `BODS_KEY`.
+`worker/hills-cafe.js` places each Carousel 32/32A bus on the route
+(`worker/hills-cafe-route.js`, stops from NaPTAN) and turns the distance left
+into minutes, so times are estimates.
+
 ## Files
 
 | File | What it does |
