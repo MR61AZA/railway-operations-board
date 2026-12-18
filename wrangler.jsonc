@@ -8,8 +8,10 @@
   "compatibility_date": "2026-12-01",
   // Also serve the dashboard at its own address on the London Monorail domain.
   // Cloudflare creates the DNS record and certificate on deploy.
+  // live.displayboard.uk serves the same dashboard on displayboard.uk.
   "routes": [
-    { "pattern": "dashboard.londonmonorail.co.uk", "custom_domain": true }
+    { "pattern": "dashboard.londonmonorail.co.uk", "custom_domain": true },
+    { "pattern": "live.displayboard.uk", "custom_domain": true }
   ],
   "workers_dev": true,
   "assets": {
