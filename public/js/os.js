@@ -47,6 +47,16 @@
     newsFeed: "home",
     message: "Welcome to Dashboard OS.",
   };
+  // On displayboard.uk the screen carries displayboard's own name.
+  const OLD_MESSAGE = DEFAULTS.message;
+  if (/(^|\.)displayboard\.uk$/i.test(location.hostname)) {
+    DEFAULTS.message = "displayboard.uk  \u00b7  Live travel times";
+    document.title = "displayboard.uk";
+    document.addEventListener("DOMContentLoaded", () => {
+      const brand = document.querySelector(".brand");
+      if (brand) brand.textContent = "displayboard.uk";
+    });
+  }
 
   const registry = new Map();
   const timers = [];
@@ -94,6 +104,8 @@
     }
     if (fromUrl.station) fromUrl.station = fromUrl.station.toUpperCase();
     if (fromUrl.towards) fromUrl.towards = fromUrl.towards.toUpperCase();
+    // A message still saved as the old default follows the default for this site.
+    if (saved.message === OLD_MESSAGE) delete saved.message;
     return sanitize(Object.assign({}, saved, fromUrl));
   }
 
