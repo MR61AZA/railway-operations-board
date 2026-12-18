@@ -31,6 +31,8 @@
   // plain text that still names the site.
   function sourceBadge(rows, config) {
     if (!rows.label) return null;
+    // While loading, the dot matrix board says so in its rows; a flap board says it here.
+    if (rows.source === "loading" && config.boardStyle !== "flap") return null;
     if (rows.source !== "live") return h("div", "sample-badge", rows.label);
     if (config.layout === "tiles") return h("div", "sample-badge credit", rows.label + " · realtimetrains.co.uk");
     const badge = h("div", "sample-badge live-badge");
@@ -141,7 +143,7 @@
       table.appendChild(head);
 
       if (rows.length === 0) {
-        table.appendChild(h("div", "row row-message", "No more departures shown"));
+        table.appendChild(h("div", "row row-message", rows.source === "loading" ? rows.label : "No more departures shown"));
       }
 
       rows.forEach((r, i) => {
@@ -205,7 +207,7 @@
       const head = h("div", "row row-head");
       ["Time", "From", "Plat", "Expected"].forEach((t) => head.appendChild(h("span", null, t)));
       table.appendChild(head);
-      if (rows.length === 0) table.appendChild(h("div", "row row-message", "No arrivals shown"));
+      if (rows.length === 0) table.appendChild(h("div", "row row-message", rows.source === "loading" ? rows.label : "No arrivals shown"));
       rows.forEach((r) => {
         const row = h("div", "row" + (r.status.kind === "bad" ? " row-cancelled" : ""));
         row.appendChild(h("span", "col-time", network.formatTime(r.scheduled)));

@@ -21,8 +21,8 @@
 
   fetch("/api/health")
     .then((r) => (r.ok ? r.json() : { live: false }))
-    .then((b) => { live = Boolean(b.live); if (live) redraw(); })
-    .catch(() => { live = false; });
+    .then((b) => { live = Boolean(b.live); redraw(); })
+    .catch(() => { live = false; redraw(); });
 
   function redraw() {
     const OS = window.DashboardOS;
@@ -51,6 +51,18 @@
     if (entry.data && now - entry.at < STALE_MS) return entry.data;
     return null;
   }
+
+  // True while the first live answer is still on its way: the page has just
+  // opened and we don't yet know if live data is set up, or it is and the
+  // first board hasn't arrived. The boards then say "Loading live times"
+  // instead of flashing the sample timetable.
+  function waiting(station, towards) {
+    if (live === null) return true;
+    const entry = boards.get(station + "|" + (towards || ""));
+    return Boolean(live && entry && !entry.data && !entry.failedAt);
+  }
+
+  const LOADING = "Loading live times";
 
   function toRow(r, placeKey) {
     const scheduled = new Date(r.scheduled);
@@ -82,6 +94,7 @@
   network.departures = function (crs, now, opts) {
     const options = opts || {};
     const data = load(crs, options.towards);
+    if (!data && waiting(crs, options.towards)) return tag([], "loading", LOADING);
     if (!data) return tag(sample.departures(crs, now, opts), "sample", "Sample timetable, not live");
     const rows = data.departures.map((r) => toRow(r, "destination")).slice(0, options.limit || 10);
     return tag(rows, "live", "Live data from " + data.source + (data.stale ? " (delayed)" : ""));
@@ -90,6 +103,7 @@
   network.arrivals = function (crs, now, opts) {
     const options = opts || {};
     const data = load(crs, "");
+    if (!data && waiting(crs, "")) return tag([], "loading", LOADING);
     if (!data) return tag(sample.arrivals(crs, now, opts), "sample", "Sample timetable, not live");
     const rows = data.arrivals.map((r) => toRow(r, "origin")).slice(0, options.limit || 10);
     return tag(rows, "live", "Live data from " + data.source);
