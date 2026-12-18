@@ -47,6 +47,15 @@
     { transform: "rotateX(0deg)" },
   ];
   const TIMING = { duration: STEP_MS, fill: "forwards" };
+  // Most flaps run at most this many steps: the drum is quietly turned to just short of the
+  // new letter first, so a full board settles in under a second instead of three or more.
+  const MAX_STEPS = 8;
+  // Slow devices (Fire TV sticks, old smart TV browsers) can't run hundreds of 3D flips at
+  // once, so the board freezes half-turned. There, or with ?lite=1, each flap turns just once.
+  const ua = navigator.userAgent || "";
+  let slow = /Silk|AFT[A-Z]|Tizen|Web0S|webOS|CrKey|SMART-TV|SmartTV/i.test(ua) ||
+    new URLSearchParams(location.search).get("lite") === "1";
+  let lastTick = 0, lagged = 0;
 
   function normalise(ch) {
     const c = String(ch || " ").toUpperCase();
@@ -127,7 +136,26 @@
     return canAnimate && !(reduceMotion && reduceMotion.matches) && !document.hidden;
   }
 
+  // Jump the drum, without animating, to a few flaps before the target.
+  function shortcut(cell, steps) {
+    const d = cell.drum, i = d.indexOf(cell.cur), j = d.indexOf(cell.target);
+    if (i < 0 || j < 0) return;
+    const dist = (j - i + d.length) % d.length;
+    if (dist > steps) {
+      cell.cur = d[(j - steps + d.length) % d.length];
+      cell.show(cell.cur);
+    }
+  }
+
   function tick() {
+    const now = performance.now();
+    if (lastTick && now - lastTick > STEP_MS * 3) {
+      if (++lagged >= 3 && !slow) {
+        slow = true;
+        active.forEach((cell) => shortcut(cell, 1));
+      }
+    } else lagged = 0;
+    lastTick = now;
     let flips = 0;
     active.forEach((cell) => {
       if (cell.delay > 0) {
@@ -161,11 +189,12 @@
       active.delete(cell);
       return;
     }
+    shortcut(cell, slow ? 1 : MAX_STEPS);
     if (!active.has(cell)) {
-      cell.delay = delay;
+      cell.delay = slow ? 0 : delay;
       active.add(cell);
     }
-    if (!timer) timer = setInterval(tick, STEP_MS);
+    if (!timer) { lastTick = 0; timer = setInterval(tick, STEP_MS); }
   }
 
   // A hidden tab doesn't need to flip through everything it missed.
