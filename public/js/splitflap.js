@@ -15,6 +15,8 @@
  *     { label: "Plat", width: 3, align: "center" },
  *     { label: "Expected", width: 9, align: "right" },
  *   ], 8);
+ * A column can also have digits: true (a clock wheel: digits only, so 9 rolls
+ * to 0) and steady: true (no random start delay, for a ticking clock).
  *   board.set([{ cells: ["10:42", "London Marylebone", "3", "On time"], tones: [] }]);
  *
  * One shared clock drives every board on the screen, so all flaps tick
@@ -27,7 +29,9 @@
   const OS = (window.DashboardOS = window.DashboardOS || {});
 
   // The order of flaps on each drum, as on a real board.
-  const DRUM = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:.-'&/()";
+  const DRUM = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:.-'&/()°%";
+  // A clock's digit wheels only carry digits, so 9 rolls straight round to 0.
+  const DIGITS = "0123456789";
   const STEP_MS = 70; // one flap; about 14 a second, close to a real board
   const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
   const canAnimate = typeof Element !== "undefined" && typeof Element.prototype.animate === "function";
@@ -51,10 +55,10 @@
 
   // Next flap on the drum. A character that isn't on the drum (rare) is set
   // in a single flip.
-  function nextChar(cur, target) {
-    const i = DRUM.indexOf(cur);
-    if (i < 0 || DRUM.indexOf(target) < 0) return target;
-    return DRUM[(i + 1) % DRUM.length];
+  function nextChar(cur, target, drum) {
+    const i = drum.indexOf(cur);
+    if (i < 0 || drum.indexOf(target) < 0) return target;
+    return drum[(i + 1) % drum.length];
   }
 
   function half(cls) {
@@ -68,7 +72,8 @@
     return { outer, inner };
   }
 
-  function Cell() {
+  function Cell(drum) {
+    this.drum = drum || DRUM;
     const el = document.createElement("span");
     el.className = "flap";
     this.el = el;
@@ -134,7 +139,7 @@
         active.delete(cell);
         return;
       }
-      const next = nextChar(cell.cur, cell.target);
+      const next = nextChar(cell.cur, cell.target, cell.drum);
       cell.flip(cell.cur, next);
       cell.cur = next;
       flips++;
@@ -238,7 +243,8 @@
     board.style.setProperty("--flap-rows", String(rowCount));
     board.style.gridTemplateColumns = columns.map((c) => "calc(var(--cell) * " + c.width + ")").join(" ");
 
-    columns.forEach((c) => {
+    // Column labels, unless no column has one (a clock, say).
+    if (columns.some((c) => c.label)) columns.forEach((c) => {
       const label = document.createElement("span");
       label.className = "flap-label" + (c.align ? " flap-label-" + c.align : "");
       label.textContent = c.label;
@@ -255,7 +261,7 @@
         field.className = "flap-field";
         const cells = [];
         for (let i = 0; i < c.width; i++) {
-          const cell = new Cell();
+          const cell = new Cell(c.digits ? DIGITS : DRUM);
           field.appendChild(cell.el);
           cells.push(cell);
         }
@@ -281,7 +287,7 @@
             grid[r][ci].forEach((cell, i) => {
               // A small random start delay, so the board ripples rather than
               // moving as one block.
-              setCell(cell, text[i], Math.floor(Math.random() * 4) + Math.floor(i / 6));
+              setCell(cell, text[i], c.steady ? 0 : Math.floor(Math.random() * 4) + Math.floor(i / 6));
             });
           });
         }

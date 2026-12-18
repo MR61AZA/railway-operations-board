@@ -68,7 +68,48 @@
     return entry;
   }
 
+  function nextHours(data) {
+    const c = data.current, hourly = data.hourly, out = [];
+    for (let i = 0; i < hourly.time.length && out.length < HOURS; i++) {
+      if (hourly.time[i] <= c.time) continue;
+      out.push(i);
+    }
+    return out;
+  }
+
+  // Split flap weather: now on two rows, then the next hours as a little timetable.
+  function drawFlap(el, config, network, entry) {
+    const data = entry.data;
+    if (!el._flapNow) {
+      el.innerHTML = "";
+      const head = h("header", "board-title");
+      head.appendChild(h("span", "board-title-main", "Weather"));
+      head.appendChild(h("span", "board-title-sub", network.stations[config.station]));
+      el.appendChild(head);
+      el._flapNow = OS.SplitFlap.create(el, [{ width: 18 }], 2);
+      el._flapHours = OS.SplitFlap.create(el, [
+        { label: "Time", width: 5 },
+        { label: "Temp", width: 4, align: "right" },
+        { label: "Rain", width: 4, align: "right" },
+      ], 3);
+    }
+    if (!data) {
+      el._flapNow.set([{ cells: [entry.error ? "Unavailable" : "Loading"] }]);
+      el._flapHours.set([]);
+      return;
+    }
+    const c = data.current;
+    el._flapNow.set([
+      { cells: [Math.round(c.temperature_2m) + "°C " + describe(c.weather_code)] },
+      { cells: ["Feels " + Math.round(c.apparent_temperature) + "° " + Math.round(c.wind_speed_10m) + "mph"] },
+    ]);
+    el._flapHours.set(nextHours(data).slice(0, 3).map((i) => ({
+      cells: [data.hourly.time[i].slice(11, 16), Math.round(data.hourly.temperature_2m[i]) + "°", (data.hourly.precipitation_probability[i] || 0) + "%"],
+    })));
+  }
+
   function draw(el, config, network, entry) {
+    if (config.boardStyle === "flap") return drawFlap(el, config, network, entry);
     const data = entry.data;
     const key = JSON.stringify([config.station, data && data.current && data.current.time, !!entry.error]);
     if (el.dataset.key === key) return;

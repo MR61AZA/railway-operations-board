@@ -36,7 +36,38 @@
     return entry;
   }
 
+  // Split flap traffic: one row per closure, kind, road text and end time.
+  function drawFlap(el, config, network, entry) {
+    if (!el._flap) {
+      el.innerHTML = "";
+      const head = h("header", "board-title");
+      head.appendChild(h("span", "board-title-main", "Traffic"));
+      head.appendChild(h("span", "board-title-sub", "Within " + RADIUS_KM + " km of " + network.stations[config.station]));
+      el.appendChild(head);
+      el._flap = OS.SplitFlap.create(el, [
+        { label: "Type", width: 11 },
+        { label: "Where", width: 12 },
+        { label: "Until", width: 5, align: "right" },
+      ], 4);
+    }
+    if (!entry.data) {
+      const msg = entry.error === "not-set-up" ? "Not set up yet" : entry.error ? "Unavailable" : "Loading";
+      el._flap.set([{ cells: ["", msg, ""] }]);
+      return;
+    }
+    const items = entry.data.items;
+    if (!items.length) {
+      el._flap.set([{ cells: ["All clear", "Major roads", ""] }]);
+      return;
+    }
+    el._flap.set(items.slice(0, 4).map((c) => ({
+      cells: [c.kind, c.description, c.until ? network.formatTime(new Date(c.until)) : ""],
+      tones: [c.unplanned ? "flap-tone-bad" : null, null, null],
+    })));
+  }
+
   function draw(el, config, network, entry) {
+    if (config.boardStyle === "flap") return drawFlap(el, config, network, entry);
     const key = JSON.stringify([config.station, entry.data && entry.data.items, entry.error]);
     if (el.dataset.key === key) return;
     el.dataset.key = key;
