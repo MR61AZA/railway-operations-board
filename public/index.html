@@ -46,6 +46,14 @@
             <select name="layout"></select>
         </label>
 
+        <label>Board style
+            <select name="boardStyle"></select>
+        </label>
+
+        <label id="flap-sound-field" class="check-label">
+            <input name="flapSound" type="checkbox"> Clack sound when the flaps turn (needs a tap on the screen first)
+        </label>
+
         <label>Departure rows
             <input name="rows" type="number" min="3" max="20">
         </label>
@@ -74,6 +82,7 @@
 <script src="js/network.js"></script>
 <script src="js/live.js"></script>
 <script src="js/os.js"></script>
+<script src="js/splitflap.js"></script>
 <script src="js/widgets/rail.js"></script>
 <script src="js/widgets/general.js"></script>
 <script src="js/widgets/weather.js"></script>

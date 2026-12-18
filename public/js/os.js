@@ -25,6 +25,10 @@
     split: "Two equal columns",
     stack: "Full width, one under another",
   };
+  const BOARD_STYLES = {
+    led: "Dot matrix (amber lights)",
+    flap: "Split flap (flipping letters)",
+  };
   const NEWS_FEEDS = {
     home: "Top stories",
     uk: "UK",
@@ -38,6 +42,8 @@
     widgets: ["departures", "clock", "weather", "arrivals", "ticker"],
     layout: "tiles",
     rows: 8,
+    boardStyle: "led",
+    flapSound: "off",
     newsFeed: "home",
     message: "Welcome to Dashboard OS.",
   };
@@ -67,6 +73,8 @@
     out.widgets = (out.widgets || []).filter((id) => registry.has(id));
     if (!LAYOUTS[out.layout]) out.layout = DEFAULTS.layout;
     out.rows = Math.min(20, Math.max(3, parseInt(out.rows, 10) || DEFAULTS.rows));
+    if (!BOARD_STYLES[out.boardStyle]) out.boardStyle = DEFAULTS.boardStyle;
+    out.flapSound = out.flapSound === "on" || out.flapSound === true ? "on" : "off";
     if (!NEWS_FEEDS[out.newsFeed]) out.newsFeed = DEFAULTS.newsFeed;
     out.message = String(out.message || "").slice(0, 300);
     return out;
@@ -107,6 +115,8 @@
     p.set("widgets", cfg.widgets.join(","));
     p.set("layout", cfg.layout);
     p.set("rows", String(cfg.rows));
+    if (cfg.boardStyle !== DEFAULTS.boardStyle) p.set("boardStyle", cfg.boardStyle);
+    if (cfg.boardStyle === "flap" && cfg.flapSound === "on") p.set("flapSound", "on");
     if (cfg.widgets.includes("news")) p.set("newsFeed", cfg.newsFeed);
     return p.toString();
   }
@@ -131,7 +141,8 @@
     timers.splice(0).forEach(clearInterval);
     drawers = [];
     root.innerHTML = "";
-    root.className = "dashboard layout-" + OS.config.layout;
+    root.className = "dashboard layout-" + OS.config.layout + " style-" + OS.config.boardStyle;
+    if (OS.SplitFlap) OS.SplitFlap.setSound(OS.config.boardStyle === "flap" && OS.config.flapSound === "on");
     root.style.removeProperty("--tile-rows");
     root.style.setProperty("--rows", String(OS.config.rows));
 
@@ -168,6 +179,7 @@
     register,
     widgets: registry,
     layouts: LAYOUTS,
+    boardStyles: BOARD_STYLES,
     newsFeeds: NEWS_FEEDS,
     defaults: DEFAULTS,
     loadConfig,
