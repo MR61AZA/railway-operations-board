@@ -228,15 +228,14 @@ button.primary { background: var(--amber); color: #000; border-color: var(--ambe
    Each character is a dark flap card with a hinge line across the middle.
    Sizes are in --cell (one character's width), which fits the board to the
    width of its panel, and on the Cafe TV tiles to its height too. */
-.style-flap .widget-departures,
-.style-flap .widget-arrivals {
+.style-flap .widget:not(.widget-strip) {
     background-color: #0e0e0d;
     background-image: linear-gradient(#141413, #0a0a09);
     border-color: #262522;
     text-shadow: none;
 }
-.style-flap .widget-departures .board-title,
-.style-flap .widget-arrivals .board-title { color: #f1ecdc; }
+.style-flap .widget:not(.widget-strip) .board-title { color: #f1ecdc; }
+.style-flap .widget:not(.widget-strip) .flap-wrap + .flap-wrap { margin-top: 0.8em; }
 .flap-wrap { container-type: inline-size; }
 .flapboard {
     --cell-max: 44px;
@@ -423,6 +422,11 @@ button.primary { background: var(--amber); color: #000; border-color: var(--ambe
     /* The board takes the space left under the title, and the rows spread
        down a tall tile like a station board, but never too far apart. */
     .layout-tiles .flap-wrap { container-type: size; flex: 1 1 0; min-height: 0; }
+    .style-flap.layout-tiles .widget:not(.widget-strip) { display: flex; flex-direction: column; }
+    .style-flap.layout-tiles .widget-clock { padding-top: 1.6vh; }
+    .style-flap.layout-tiles .widget-clock .flap-wrap:first-child { flex-grow: 1.6; }
+    .style-flap .flap-wrap { display: flex; align-items: center; }
+    .style-flap .flap-wrap > .flapboard { flex: 1; }
     .layout-tiles .flapboard {
         --cell-max: calc(96cqh / (var(--flap-rows, 8) * 2 + 0.9));
         row-gap: clamp(calc(var(--cell) * 0.3), calc((96cqh - var(--cell) * (var(--flap-rows, 8) * 1.7 + 0.9)) / var(--flap-rows, 8)), calc(var(--cell) * 1.1));
