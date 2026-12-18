@@ -324,6 +324,9 @@ button.primary { background: var(--amber); color: #000; border-color: var(--ambe
     .layout-tiles .widget.widget-departures:not(.widget-strip) { --fs: min(calc(100cqh / ((var(--rows, 8) + 5) * 1.75)), 3.7cqw); }
     .layout-tiles .widget.widget-arrivals:not(.widget-strip) { --fs: min(calc(100cqh / ((min(var(--rows, 8), 6) + 3.6) * 1.75)), 4.2cqw); letter-spacing: 0.02em; }
     .layout-tiles .widget:not(.widget-strip) > .sample-badge { font-size: calc(var(--fs) * 0.45); margin-top: 0.6em; }
+    /* Train data credit: tiny, quiet, pinned to the bottom corner of the board. */
+    .layout-tiles .widget-departures, .layout-tiles .widget-arrivals { display: flex; flex-direction: column; }
+    .layout-tiles .widget:not(.widget-strip) > .sample-badge.credit { margin-top: auto; padding-top: 0.6em; font-size: max(11px, calc(var(--fs) * 0.32)); color: var(--amber-dim); text-shadow: none; letter-spacing: 0.08em; }
 
     /* Clock: big and centred in its tile. */
     .layout-tiles .widget-clock { display: flex; flex-direction: column; justify-content: center; }

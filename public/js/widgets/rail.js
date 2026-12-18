@@ -27,9 +27,12 @@
   }
 
   // Realtime Trains' terms require a visible credit linking to their site.
-  function sourceBadge(rows) {
+  // On a cafe TV (tiles layout) nobody can tap a link, so the credit is small
+  // plain text that still names the site.
+  function sourceBadge(rows, config) {
     if (!rows.label) return null;
     if (rows.source !== "live") return h("div", "sample-badge", rows.label);
+    if (config.layout === "tiles") return h("div", "sample-badge credit", rows.label + " · realtimetrains.co.uk");
     const badge = h("div", "sample-badge live-badge");
     const link = h("a", null, rows.label + " (realtimetrains.co.uk)");
     link.href = "https://www.realtimetrains.co.uk/";
@@ -97,7 +100,7 @@
       });
 
       el.appendChild(table);
-      const badge = sourceBadge(rows);
+      const badge = sourceBadge(rows, config);
       if (badge) el.appendChild(badge);
     },
   });
@@ -129,7 +132,7 @@
         table.appendChild(row);
       });
       el.appendChild(table);
-      const badge = sourceBadge(rows);
+      const badge = sourceBadge(rows, config);
       if (badge) el.appendChild(badge);
     },
   });
